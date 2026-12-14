@@ -11,7 +11,7 @@ x-local-defaults: &local-defaults
 services:
   bun:
     <<: *local-defaults
-    image: oven/bun:1.4.2
+    image: oven/bun:1.4.5
     working_dir: /app
     init: true
     mem_limit: 1g

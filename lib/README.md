@@ -16,7 +16,7 @@ Bundana 🧣 — a lightweight express-style layer for Bun
 
 ## Installation
 
-Requires Bun `>= 1.4.0`.
+Requires Bun `>= 1.4.5`.
 
 ```bash
 bun add bundana

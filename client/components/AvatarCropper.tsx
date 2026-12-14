@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { AVATAR_SIZE, avatarCropRectangle, panAvatarCrop, supportedAvatarBytes, validAvatarFile, type CropPosition } from '../avatarCrop';
 import { t } from '../i18n';
 import { errorMessage } from '../state';
@@ -13,7 +13,7 @@ export function AvatarCropper({ file, onCancel, onConfirm }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const modal = dialog.current;
     modal?.showModal();
     const previousOverflow = document.documentElement.style.overflow;

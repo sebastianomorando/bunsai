@@ -1,4 +1,4 @@
-import nodemailer from "nodemailer";
+import { createTransport, type Transporter } from "nodemailer";
 
 export interface SendEmailOptions {
   to: string | string[];
@@ -8,7 +8,7 @@ export interface SendEmailOptions {
   replyTo?: string;
 }
 
-let transporter: ReturnType<typeof nodemailer.createTransport> | null = null;
+let transporter: Transporter | null = null;
 
 function readPort(value: string | undefined): number {
   const port = Number(value ?? 587);
@@ -28,7 +28,7 @@ function getTransporter() {
   const password = process.env.MAIL_PASSWORD;
   if (username && !password) throw new Error("MAIL_PASSWORD non configurata");
 
-  transporter = nodemailer.createTransport({
+  transporter = createTransport({
     host,
     port: readPort(process.env.MAIL_PORT),
     secure: process.env.MAIL_SECURE === "true",

@@ -36,7 +36,7 @@ The idea is to give you a full-stack Bun baseline that is ready to run, with the
 
 ## Prerequisites
 
-- Bun `>= 1.4.0`
+- Bun `>= 1.4.5`
 - PostgreSQL
 
 ## Quickstart

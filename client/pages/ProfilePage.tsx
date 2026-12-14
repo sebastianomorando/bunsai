@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { useLocation } from "preact-iso";
 import { fetchAssets, fetchAvatarSource, fetchProfile, updateProfile, uploadAsset } from "../api.ts";
 import { AvatarCropper } from "../components/AvatarCropper";
@@ -18,7 +18,7 @@ export function ProfilePage() {
   const [newPassword, setNewPassword] = useState("");
   const [profileAssetId, setProfileAssetId] = useState<string | null>(profile?.profileAssetId ?? null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setCropFile(null);
     setLoadingAvatar(false);
     return () => avatarRequest.current?.abort();

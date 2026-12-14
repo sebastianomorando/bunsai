@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { h } from "preact";
+import { prerender } from "preact-iso";
+import { ToastCenter } from "./components/ToastCenter";
 import {
   clearToasts,
   dismissToast,
@@ -7,6 +10,14 @@ import {
 } from "./toastState";
 afterEach(clearToasts);
 describe("bounded toast state", () => {
+  test("renders an error from the signal as text even when it contains markup", async () => {
+    pushToast("error", "<em>Warning</em>");
+    const { html } = await prerender(h(ToastCenter, {}));
+    expect(html).toContain('role="alert"');
+    expect(html).toContain("&lt;em");
+    expect(html).not.toContain("<em>");
+  });
+
   test("deduplicates errors, bounds the queue and supports manual dismissal", () => {
     pushToast("error", "same");
     pushToast("error", "same");

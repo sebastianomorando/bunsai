@@ -8,7 +8,7 @@ Questo documento riassume l’audit statico del repository e gli interventi appl
 
 ### Adozione di Bun 1.4
 
-- La versione minima, il package manager dichiarato e `@types/bun` sono allineati a Bun 1.4.
+- La versione minima, il package manager dichiarato, `@types/bun` e l’immagine Docker Compose sono allineati a Bun 1.4.5.
 - Le route usano direttamente `Bun.Serve.Routes` e `Bun.Serve.DirectoryRouteOptions`; i path letterali propagano i parametri tipizzati agli handler.
 - Le trasformazioni usano il tipo pubblico `Bun.Image` senza accessi tramite `any`, mantenendo `maxPixels`, limiti sulle dimensioni e validazione delle opzioni.
 - La suite predefinita usa processi paralleli isolati; resta disponibile una modalità seriale per il debug.
@@ -45,8 +45,9 @@ Questo documento riassume l’audit statico del repository e gli interventi appl
 
 ### Dipendenze email
 
-- `nodemailer` è stato aggiornato dalla serie 8 alla versione `9.0.5`.
+- Il 14 dicembre 2026 `nodemailer` è passato da `9.0.5` a `10.6.7`. Il progetto usa le dichiarazioni TypeScript incluse nel pacchetto al posto di `@types/nodemailer`.
 - L’advisory `GHSA-p6gq-j5cr-w38f`, corretto a partire dalla `9.0.1`, non risulta più applicabile.
+- Dopo l’aggiornamento `bun audit` non ha rilevato vulnerabilità nei 31 pacchetti controllati. Sono rientrate le 14 segnalazioni precedenti, tra cui due di gravità alta sul consumo di CPU nell’analisi degli indirizzi email ([GHSA-2x7j-588g-ccc2](https://github.com/advisories/GHSA-2x7j-588g-ccc2) e [GHSA-v53p-9fqp-m79j](https://github.com/advisories/GHSA-v53p-9fqp-m79j)).
 
 ### Middleware globali
 

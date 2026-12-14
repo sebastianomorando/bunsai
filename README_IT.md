@@ -36,7 +36,7 @@ L'idea: darti una base full stack Bun pronta all'uso, con il minimo livello di a
 
 ## Prerequisiti
 
-- Bun `>= 1.4.0`
+- Bun `>= 1.4.5`
 - PostgreSQL
 
 ## Quickstart
