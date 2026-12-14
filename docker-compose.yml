@@ -102,6 +102,7 @@ services:
   minio:
     <<: *local-defaults
     image: bunsai-minio:2025-10-15
+    pull_policy: never
     build:
       context: ./docker/minio
     mem_limit: 1g

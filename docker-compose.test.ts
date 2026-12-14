@@ -10,6 +10,7 @@ type Service = {
   logging: { options: Record<string, string> };
   environment: Record<string, string>;
   build?: { context: string };
+  pull_policy?: string;
 };
 
 const compose = Bun.YAML.parse(
@@ -45,9 +46,11 @@ describe("local Compose security", () => {
     expect(compose.services.bun!.environment.MAIL_PASSWORD).toBe("");
   });
 
-  test("excludes application secrets from the MinIO build and uses a non-root runtime", async () => {
+  test("builds MinIO locally without application secrets and runs it as non-root", async () => {
+    expect(compose.services.minio!.pull_policy).toBe("never");
     expect(compose.services.minio!.build?.context).toBe("./docker/minio");
     const dockerfile = await Bun.file(new URL("./docker/minio/Dockerfile", import.meta.url)).text();
+    expect(dockerfile).not.toContain("GOSUMDB=off");
     expect(dockerfile).toMatch(/^USER minio$/m);
     expect(dockerfile).not.toMatch(/^COPY\s+\.\s/m);
     expect(compose.services.minio!.volumes).toEqual(["minio_data:/data"]);
