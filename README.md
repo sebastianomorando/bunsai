@@ -163,6 +163,10 @@ docker compose down                 # preserves data
 
 `docker compose down -v` permanently deletes all project volumes. This stack is for local tests, with loopback-only ports, HTTP and known development credentials. MinIO Community is no longer maintained; keep the pinned release confined to test data (see `SECURITY_AUDIT.md`).
 
+## Project website
+
+Run `bun run site:dev` to preview the bilingual landing page at [127.0.0.1:4173/bunsai/](http://127.0.0.1:4173/bunsai/). The website builds independently of the app. See the [GitHub Pages guide](site/README.md) for deployment to the `gh-pages` branch.
+
 ## Bootstrap with `bun create` (optional)
 
 ```bash

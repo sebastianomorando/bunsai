@@ -163,6 +163,10 @@ docker compose down                 # conserva i dati
 
 `docker compose down -v` elimina definitivamente tutti i volumi del progetto. Questa configurazione è destinata ai test locali: espone le porte solo su localhost, usa HTTP e credenziali note. MinIO Community non è più mantenuto; la release fissata deve rimanere confinata a dati di test (vedi `SECURITY_AUDIT.md`).
 
+## Sito del progetto
+
+Apri l’anteprima locale con `bun run site:dev` su [127.0.0.1:4173/bunsai/](http://127.0.0.1:4173/bunsai/). Il sito statico ha una build separata dall’app. La [guida a GitHub Pages](site/README.md) spiega come pubblicarlo sul branch `gh-pages`.
+
 ## Bootstrap con `bun create` (opzionale)
 
 Se vuoi partire direttamente da un template/repo usando Bun:
