@@ -18,9 +18,11 @@ registerCommunications(app);
 
 app.bundle("/*", client);
 
-if (import.meta.main) {
-  app.listen();
+export function startServer(hostname?: string) {
+  app.listen({ hostname });
   startCommunicationMailWorker();
 }
+
+if (import.meta.main) startServer();
 
 export default app;

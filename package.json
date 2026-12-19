@@ -31,6 +31,7 @@
   "license": "MIT",
   "scripts": {
     "dev": "bun run --watch index.ts",
+    "dev:sqlite": "bun --watch cli/devSQLite.ts",
     "start": "bun run index.ts",
     "migrate": "bun run migrate.ts",
     "seed": "bun run seed.ts",
@@ -39,6 +40,7 @@
     "maintenance:remove": "bun run cli/maintenance.ts remove",
     "typecheck": "bunx tsc --noEmit",
     "test": "bun test --parallel=4",
+    "test:sqlite": "bun run cli/testSQLite.ts",
     "test:serial": "bun test",
     "test:changed": "bun test --changed",
     "test:decorators": "bun test server/decorators.test.ts",

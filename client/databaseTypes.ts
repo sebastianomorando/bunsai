@@ -1,3 +1,7 @@
+export type DatabaseCatalog = {
+  engine: 'sqlite' | 'postgres';
+  tables: { name: string; kind: 'table' | 'view' }[];
+};
 export type DatabaseColumn = {
   name: string;
   type: string;

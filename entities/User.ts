@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { sql } from "bun";
+import { sql, forUpdate } from "../server/database";
 import Session, { clearSessionCookie } from "./Session";
 import {
   Args,
@@ -117,12 +117,13 @@ export function toPublicUser(value: unknown): PublicUser | null {
   }
 
   const row = value as Record<string, unknown>;
+  const active = row.isActive ?? row.is_active;
   return {
     id: (row.id as string) ?? null,
     username: (row.username as string) ?? null,
     email: (row.email as string) ?? null,
     role: (row.role as UserRole) ?? null,
-    isActive: (row.isActive as boolean) ?? (row.is_active as boolean) ?? null,
+    isActive: active == null ? null : active === true || active === 1,
     dateCreated: (row.dateCreated as Date) ?? (row.date_created as Date) ?? null,
     dateUpdated: (row.dateUpdated as Date) ?? (row.date_updated as Date) ?? null,
     defaultCompanyId:
@@ -263,7 +264,7 @@ class User {
     this.dateCreated = record.date_created;
     this.dateUpdated = record.date_updated;
     this.role = record.role;
-    this.isActive = record.is_active;
+    this.isActive = Boolean(record.is_active);
     this.activationToken = record.activation_token;
     this.activationTokenExpiresAt = record.activation_token_expires_at
       ? new Date(record.activation_token_expires_at)
@@ -421,13 +422,13 @@ class User {
 
     const { accountTransaction } = await import('../server/userAdmin');
     await accountTransaction(null, async (tx) => {
-      const [current] = await tx`SELECT role,is_active,email,username FROM users WHERE id=${user.id} FOR UPDATE`;
+      const [current] = await tx`SELECT role,is_active,email,username FROM users WHERE id=${user.id} ${forUpdate}`;
       if (!current?.is_active) throw new NotAuthenticatedError("Sessione non valida");
       if (current.email !== user.email || current.username !== user.username) {
         throw new ConflictError("Il record è cambiato, aggiorna la pagina", { code: "DATABASE_STALE_ROW" });
       }
       if (emailChanged && current.role === "admin") {
-        const [admins] = await tx`SELECT count(*)::int AS total FROM users WHERE role='admin' AND is_active=true`;
+        const [admins] = await tx`SELECT CAST(count(*) AS INTEGER) AS total FROM users WHERE role='admin' AND is_active=true`;
         if (admins.total <= 1) throw new ValidationError("Deve restare un amministratore attivo", { code: "ADMIN_LAST_PROTECTED" });
       }
 
@@ -489,19 +490,13 @@ class User {
     const userId = Bun.randomUUIDv7();
     const activationToken = createEmailConfirmationToken();
     const activationTokenHash = hashEmailConfirmationToken(activationToken);
-    const userToInsert = {
-      id: userId,
-      username,
-      email,
-      password: await Bun.password.hash(password),
-      role: "user" as UserRole,
-      is_active: false,
-      activation_token: activationTokenHash,
-      activation_token_expires_at: new Date(Date.now() + EMAIL_CONFIRMATION_TTL_MS),
-      date_created: new Date(),
-    };
-
-    const rows = await sql`INSERT INTO users ${sql(userToInsert)} RETURNING *`;
+    const passwordHash = await Bun.password.hash(password);
+    const expiresAt = new Date(Date.now() + EMAIL_CONFIRMATION_TTL_MS);
+    const rows = await sql`
+      INSERT INTO users (id, username, email, password, role, is_active, activation_token, activation_token_expires_at, date_created)
+      VALUES (${userId}, ${username}, ${email}, ${passwordHash}, 'user', false, ${activationTokenHash}, ${expiresAt}, ${new Date()})
+      RETURNING *
+    `;
     const createdRow = rows[0] as UserRecord;
 
     try {
@@ -599,7 +594,7 @@ class User {
     const { page: requestedPage, limit, sortBy, sortDir } = parseUsersListPagination(req);
 
     if (currentUser.role === "admin") {
-      const totalRows = await sql`SELECT COUNT(*)::int AS total FROM users`;
+      const totalRows = await sql`SELECT CAST(COUNT(*) AS INTEGER) AS total FROM users`;
       const total = toNumber((totalRows[0] as { total?: unknown } | undefined)?.total, 0);
       const totalPages = Math.max(1, Math.ceil(total / limit));
       const page = Math.min(requestedPage, totalPages);

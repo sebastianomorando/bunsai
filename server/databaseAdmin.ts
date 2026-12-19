@@ -1,7 +1,7 @@
-import { sql, type SQL } from 'bun';
+import { sql, isSQLite, isUniqueViolation, type SQL } from './database';
 import { requireActiveAdmin } from './adminAuth';
 import type { Bundana } from '../lib/Bundana';
-import type { DatabaseColumn, DatabaseRow, DatabaseRows, DatabaseTable } from '../client/databaseTypes';
+import type { DatabaseCatalog, DatabaseColumn, DatabaseRow, DatabaseRows, DatabaseTable } from '../client/databaseTypes';
 import { ConflictError, errorToResponse, HttpError, NotAuthorizedError, NotFoundError, ValidationError } from './errors';
 import { enforceRequestRateLimit } from './rateLimit';
 import { readSetupInput, validateSetupOrigin } from './setup';
@@ -13,11 +13,13 @@ const protectedTables = new Set(['users', 'assets', 'sessions', 'password_resets
 // Personal messages must stay behind participant/recipient authorization, even
 // when the generic database editor is enabled for an administrator.
 const privateCommunicationTables = new Set(['notifications', 'notification_recipients', 'chat_conversations', 'chat_participants', 'chat_messages', 'communication_groups', 'communication_group_members', 'communication_campaigns', 'communication_email_jobs']);
+// SQLite identifiers are case insensitive even when quoted.
+const policyName = (name: string) => isSQLite ? name.toLowerCase() : name;
 // Match secrets even in newly added application tables. They are never selected,
 // filtered or ordered, and cannot be written through the generic editor.
 export function sensitiveColumn(table: string, name: string): boolean {
   return /password|passwd|secret|token|credential|private_?key|api_?key|key_hash|session_?(id|key)/i.test(name)
-    || (table === 'sessions' && name === 'id');
+    || (policyName(table) === 'sessions' && policyName(name) === 'id');
 }
 export function quoteIdentifier(name: string): string {
   if (!name || new TextEncoder().encode(name).length > 63 || name.includes('\0')) throw new ValidationError('Identificatore non valido');
@@ -26,7 +28,11 @@ export function quoteIdentifier(name: string): string {
 function record(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
-const tableSql = (name: string) => `"public".${quoteIdentifier(name)}`;
+const tableSql = (name: string) => `"${isSQLite ? 'main' : 'public'}".${quoteIdentifier(name)}`;
+function bindParameter(bindings: unknown[], value: unknown) {
+  bindings.push(value);
+  return isSQLite ? '?' : `$${bindings.length}`;
+}
 
 export const requireDatabaseAdmin = requireActiveAdmin;
 
@@ -36,15 +42,24 @@ async function databaseTask<T>(run: (tx: SQL) => Promise<T>): Promise<T> {
   activeQueries++;
   try {
     return await sql.begin(async tx => {
-      await tx`SET LOCAL statement_timeout = '3s'`;
-      await tx`SET LOCAL lock_timeout = '1s'`;
+      if (!isSQLite) {
+        await tx`SET LOCAL statement_timeout = '3s'`;
+        await tx`SET LOCAL lock_timeout = '1s'`;
+      }
       return run(tx);
     });
   } finally { activeQueries--; }
 }
 
-export async function listDatabaseTables(tx: SQL): Promise<{ name: string; kind: 'table' | 'view' }[]> {
-  const rows = await tx`
+export async function listDatabaseTables(tx: SQL): Promise<DatabaseCatalog['tables']> {
+  // Only ordinary tables in the main file. SQLite virtual/shadow tables,
+  // views, temporary tables and attached databases are outside the editor.
+  const rows = isSQLite ? await tx`
+    SELECT name, type AS kind FROM pragma_table_list
+    WHERE "schema" = 'main' AND type = 'table' AND lower(substr(name, 1, 7)) <> 'sqlite_'
+      AND length(CAST(name AS BLOB)) BETWEEN 1 AND 63
+    ORDER BY name LIMIT 501
+  ` : await tx`
     SELECT c.relname AS name, CASE WHEN c.relkind IN ('v', 'm') THEN 'view' ELSE 'table' END AS kind
     FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p', 'v', 'm')
@@ -52,7 +67,7 @@ export async function listDatabaseTables(tx: SQL): Promise<{ name: string; kind:
     ORDER BY c.relname LIMIT 501
   `;
   if (rows.length > 500) throw new ValidationError('Troppe tabelle per il pannello database');
-  return rows.filter((row: {name:string}) => !privateCommunicationTables.has(String(row.name))) as { name: string; kind: 'table' | 'view' }[];
+  return rows.filter((row: {name:string}) => !privateCommunicationTables.has(policyName(String(row.name)))) as DatabaseCatalog['tables'];
 }
 
 export async function describeDatabaseTable(tx: SQL, name: string): Promise<DatabaseTable> {
@@ -60,7 +75,11 @@ export async function describeDatabaseTable(tx: SQL, name: string): Promise<Data
   const tables = await listDatabaseTables(tx);
   const table = tables.find(t => t.name === name);
   if (!table) throw new NotFoundError('Tabella non disponibile');
-  const columns: { name: string; type: string; nullable: boolean; default_value: string | null; generated: boolean; primary_key: boolean }[] = await tx`
+  const columns: { name: string; type: string; nullable: boolean; default_value: string | null; generated: boolean; primary_key: boolean }[] = isSQLite ? await tx`
+    SELECT name, type, "notnull" = 0 AND pk = 0 AS nullable, dflt_value AS default_value,
+      hidden > 1 AS generated, pk > 0 AS primary_key
+    FROM pragma_table_xinfo(${name}, 'main') ORDER BY cid LIMIT 129
+  ` : await tx`
     SELECT a.attname AS name, pg_catalog.format_type(a.atttypid, a.atttypmod) AS type,
       NOT a.attnotnull AS nullable, pg_catalog.pg_get_expr(d.adbin, d.adrelid) AS default_value,
       a.attgenerated <> '' OR a.attidentity = 'a' AS generated,
@@ -74,7 +93,11 @@ export async function describeDatabaseTable(tx: SQL, name: string): Promise<Data
     ORDER BY a.attnum LIMIT 129
   `;
   if (columns.length > MAX_COLUMNS) throw new ValidationError('Tabella con troppe colonne per il pannello database');
-  const foreignKeys: { column_name: string; foreign_schema: string; foreign_table: string; foreign_column: string }[] = await tx`
+  const foreignKeys: { column_name: string; foreign_schema: string; foreign_table: string; foreign_column: string }[] = isSQLite ? await tx`
+    SELECT "from" AS column_name, 'main' AS foreign_schema, "table" AS foreign_table,
+      coalesce("to", 'PK') AS foreign_column
+    FROM pragma_foreign_key_list(${name}, 'main')
+  ` : await tx`
     SELECT a.attname AS column_name, fn.nspname AS foreign_schema, fc.relname AS foreign_table, fa.attname AS foreign_column
     FROM pg_catalog.pg_constraint k
     JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
@@ -87,9 +110,13 @@ export async function describeDatabaseTable(tx: SQL, name: string): Promise<Data
     WHERE k.contype = 'f' AND n.nspname = 'public' AND c.relname = ${name}
   `;
   const primaryKey = columns.filter(c => c.primary_key).map(c => String(c.name));
-  const protectedTable = protectedTables.has(name);
+  const protectedTable = protectedTables.has(policyName(name));
+  // SQLite has no xmin. Only the two editable core tables have a revision
+  // trigger maintained on every write, including writes outside this panel.
+  const versioned = isSQLite && (name === 'users' || name === 'assets') && columns.some(c => c.name === '_version');
+  const writable = table.kind === 'table' && (!isSQLite || versioned);
   const blockedKey = columns.some(c => c.primary_key && sensitiveColumn(name, String(c.name)));
-  const descriptors: DatabaseColumn[] = columns.map(c => {
+  const descriptors: DatabaseColumn[] = columns.filter(c => !versioned || c.name !== '_version').map(c => {
     const columnName = String(c.name);
     const sensitive = sensitiveColumn(name, columnName);
     // Users and assets have dedicated lifecycle APIs; only safe display fields
@@ -99,14 +126,14 @@ export async function describeDatabaseTable(tx: SQL, name: string): Promise<Data
       name: columnName, type: String(c.type), nullable: Boolean(c.nullable),
       defaultValue: sensitive ? null : c.default_value ?? null,
       generated: Boolean(c.generated), primaryKey: Boolean(c.primary_key), sensitive,
-      editable: table.kind === 'table' && !sensitive && !c.generated && !c.primary_key && (!protectedTable || safeProtectedField),
+      editable: writable && !sensitive && !c.generated && !c.primary_key && (!protectedTable || safeProtectedField),
       references: foreignKeys.filter(f => f.column_name === columnName).map(f => ({ schema: String(f.foreign_schema), table: String(f.foreign_table), column: String(f.foreign_column) })),
     };
   });
   return { ...table, columns: descriptors, primaryKey, protected: protectedTable,
-    canInsert: table.kind === 'table' && !protectedTable && !blockedKey,
-    canUpdate: table.kind === 'table' && primaryKey.length > 0 && !blockedKey && descriptors.some(c => c.editable),
-    canDelete: table.kind === 'table' && primaryKey.length > 0 && !blockedKey && !protectedTable,
+    canInsert: writable && !protectedTable && !blockedKey,
+    canUpdate: writable && primaryKey.length > 0 && !blockedKey && descriptors.some(c => c.editable),
+    canDelete: writable && primaryKey.length > 0 && !blockedKey && !protectedTable,
   };
 }
 
@@ -137,22 +164,33 @@ export function parseDatabaseQuery(table: DatabaseTable, params: URLSearchParams
 export function buildDatabaseSelect(table: DatabaseTable, params: URLSearchParams) {
   const query = parseDatabaseQuery(table, params);
   const bindings: unknown[] = [];
-  const bind = (value: unknown) => { bindings.push(value); return `$${bindings.length}`; };
-  const cells = table.columns.map((c, i) => c.sensitive ? `NULL::text AS "c${i}"` : `left(${quoteIdentifier(c.name)}::text, ${CELL_LIMIT + 1}) AS "c${i}"`);
+  const bind = (value: unknown) => bindParameter(bindings, value);
+  const cells = table.columns.map((c, i) => {
+    if (c.sensitive) return `${isSQLite ? 'NULL' : 'NULL::text'} AS "c${i}"`;
+    const column = quoteIdentifier(c.name);
+    const value = isSQLite
+      ? `substr(CAST(${column} AS TEXT), 1, ${CELL_LIMIT + 1})`
+      : `left(${column}::text, ${CELL_LIMIT + 1})`;
+    return `${value} AS "c${i}"`;
+  });
   let where = '';
   if (query.filterColumn) {
     const column = quoteIdentifier(query.filterColumn);
     if (query.operator === 'null' || query.operator === 'notnull') where = ` WHERE ${column} IS ${query.operator === 'notnull' ? 'NOT ' : ''}NULL`;
-    else if (query.operator === 'contains') where = ` WHERE strpos(${column}::text, ${bind(query.filterValue)}) > 0`;
+    else if (query.operator === 'contains') where = isSQLite
+      ? ` WHERE instr(CAST(${column} AS TEXT), ${bind(query.filterValue)}) > 0`
+      : ` WHERE strpos(${column}::text, ${bind(query.filterValue)}) > 0`;
     else {
       const type = table.columns.find(c => c.name === query.filterColumn)?.type;
-      where = type === 'json' || type === 'jsonb'
+      where = !isSQLite && (type === 'json' || type === 'jsonb')
         ? ` WHERE ${column}::jsonb = ${bind(query.filterValue)}::text::jsonb`
         : ` WHERE ${column} = ${bind(query.filterValue)}`;
     }
   }
   const order = query.sortBy ? ` ORDER BY ${quoteIdentifier(query.sortBy)} ${query.direction.toUpperCase()}${table.primaryKey.filter(k => k !== query.sortBy && !sensitiveColumn(table.name, k)).map(k => `, ${quoteIdentifier(k)} ASC`).join('')}` : '';
-  const version = table.kind === 'table' ? 'xmin::text' : 'NULL::text';
+  const version = isSQLite
+    ? (table.canUpdate ? 'CAST("_version" AS TEXT)' : 'NULL')
+    : (table.kind === 'table' ? 'xmin::text' : 'NULL::text');
   return { query, bindings, text: `SELECT ${cells.join(', ')}, ${version} AS "__version" FROM ${tableSql(table.name)}${where}${order} LIMIT ${bind(query.limit + 1)} OFFSET ${bind((query.page - 1) * query.limit)}` };
 }
 
@@ -207,22 +245,23 @@ export function validateDatabaseMutation(table: DatabaseTable, input: unknown, o
 export async function mutateDatabaseRow(tx: SQL, table: DatabaseTable, input: unknown, operation: 'insert' | 'update' | 'delete') {
   const { values, key, version } = validateDatabaseMutation(table, input, operation);
   const bindings: unknown[] = [];
-  const bind = (value: unknown) => { bindings.push(value); return `$${bindings.length}`; };
+  const bind = (value: unknown) => bindParameter(bindings, value);
   const names = Object.keys(values);
   const bindColumn = (name: string) => {
     const placeholder = bind(values[name]);
     const type = table.columns.find(c => c.name === name)?.type;
     // Force text parameter encoding before PostgreSQL parses JSON. Otherwise
     // Bun serializes a string for a jsonb parameter as a JSON string literal.
-    return values[name] !== null && (type === 'json' || type === 'jsonb') ? `${placeholder}::text::${type}` : placeholder;
+    return !isSQLite && values[name] !== null && (type === 'json' || type === 'jsonb') ? `${placeholder}::text::${type}` : placeholder;
   };
   let text: string;
   if (operation === 'insert') text = `INSERT INTO ${tableSql(table.name)}${names.length ? ` (${names.map(quoteIdentifier).join(', ')}) VALUES (${names.map(bindColumn).join(', ')})` : ' DEFAULT VALUES'} RETURNING 1`;
   else {
     const touchTimestamp = operation === 'update' && ['users', 'assets'].includes(table.name) && table.columns.some(c => c.name === 'date_updated');
-    const set = operation === 'update' ? [...names.map(n => `${quoteIdentifier(n)} = ${bindColumn(n)}`), ...(touchTimestamp ? ['"date_updated" = now()'] : [])].join(', ') : '';
-    const where = table.primaryKey.map(k => `${quoteIdentifier(k)} = ${bind(key[k])}`).join(' AND ') + ` AND xmin::text = ${bind(version)}`;
-    text = `${operation === 'update' ? `UPDATE ${tableSql(table.name)} SET ${set}` : `DELETE FROM ${tableSql(table.name)}`} WHERE ${where} RETURNING 1`;
+    const set = names.map(n => `${quoteIdentifier(n)} = ${bindColumn(n)}`);
+    if (touchTimestamp) set.push(`"date_updated" = ${isSQLite ? bind(new Date().toISOString()) : 'now()'}`);
+    const where = table.primaryKey.map(k => `${quoteIdentifier(k)} = ${bind(key[k])}`).join(' AND ') + ` AND ${isSQLite ? '"_version"' : 'xmin::text'} = ${bind(version)}`;
+    text = `${operation === 'update' ? `UPDATE ${tableSql(table.name)} SET ${set.join(', ')}` : `DELETE FROM ${tableSql(table.name)}`} WHERE ${where} RETURNING 1`;
   }
   const rows = await tx.unsafe(text, bindings);
   if (rows.length !== 1) throw new ConflictError('Il record è cambiato o è stato eliminato. Ricarica i dati.', { code: 'DATABASE_STALE_ROW' });
@@ -231,11 +270,12 @@ export async function mutateDatabaseRow(tx: SQL, table: DatabaseTable, input: un
 
 export function safeDatabaseError(error: unknown): unknown {
   if (error instanceof HttpError) return error;
-  const code = (error as { errno?: string; code?: string })?.errno ?? (error as { code?: string })?.code;
-  if (code === '23505') return new ConflictError('Un record con questi valori esiste già', { code: 'DATABASE_CONSTRAINT' });
-  if (code === '23503' || code === '23502' || code === '23514' || code?.startsWith('22')) return new ValidationError('Valori non validi o vincoli della tabella non rispettati', { code: 'DATABASE_CONSTRAINT' });
-  if (code === '57014' || code === '55P03' || code === '40001' || code === '40P01') return new ConflictError('Operazione occupata o troppo lenta, riprova', { code: 'DATABASE_BUSY' });
-  // PostgreSQL error details can contain complete rows and credentials.
+  const dbError = error as { errno?: string | number; code?: string };
+  const code = typeof dbError?.errno === 'string' ? dbError.errno : dbError?.code;
+  if (isUniqueViolation(error)) return new ConflictError('Un record con questi valori esiste già', { code: 'DATABASE_CONSTRAINT' });
+  if (code === '23503' || code === '23502' || code === '23514' || code?.startsWith('22') || code?.startsWith('SQLITE_CONSTRAINT')) return new ValidationError('Valori non validi o vincoli della tabella non rispettati', { code: 'DATABASE_CONSTRAINT' });
+  if (code === '57014' || code === '55P03' || code === '40001' || code === '40P01' || code?.startsWith('SQLITE_BUSY') || code?.startsWith('SQLITE_LOCKED')) return new ConflictError('Operazione occupata o troppo lenta, riprova', { code: 'DATABASE_BUSY' });
+  // Database error details can contain complete rows and credentials.
   return new HttpError(500, 'Operazione database non riuscita', { code: 'DATABASE_ERROR' });
 }
 
@@ -250,7 +290,7 @@ export function registerDatabaseAdmin(app: Bundana<unknown>) {
       const tableName = (req as Bun.BunRequest & { params: { table?: string } }).params?.table ?? '';
       const input = writing ? await readSetupInput(req) : undefined;
       const result = await databaseTask(async tx => {
-        if (operation === 'tables') return { tables: await listDatabaseTables(tx) };
+        if (operation === 'tables') return { engine: isSQLite ? 'sqlite' : 'postgres', tables: await listDatabaseTables(tx) };
         const table = await describeDatabaseTable(tx, tableName);
         if (operation === 'schema') return table;
         if (operation === 'rows') return readDatabaseRows(tx, table, new URL(req.url).searchParams);

@@ -1,7 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { sql } from "bun";
+import { requireTestDatabase } from "./integrationDatabase";
+import { dbNow, isSQLite, sql } from "./database";
 import { processCommunicationMail } from "./communicationMail";
+import type { SendEmailOptions } from "./mail";
 const enabled = process.env.COMMUNICATION_INTEGRATION === "1";
+const day = 86_400_000;
+const timestamp = (offset: number) =>
+  new Date(Date.now() + offset).toISOString();
 let server: Bun.Server<unknown>, origin: string;
 type Fixture = { id: string; cookie: string; email: string };
 let admin: Fixture,
@@ -47,25 +52,27 @@ async function fixture(
 ): Promise<Fixture> {
   const id = Bun.randomUUIDv7(),
     email = id + "@example.test";
-  await sql`INSERT INTO users(id,username,email,password,role,is_active) VALUES(${id},${name},${email},'fixture-not-a-password',${role},${active})`;
+  await sql`INSERT INTO users(id,username,email,password,role,is_active) VALUES(${id},${name},${email},'fixture-not-a-password',${role},${isSQLite ? Number(active) : active})`;
   const { default: Session } = await import("../entities/Session");
   const s = await Session.initNewSession(id);
   return { id, email, cookie: "session_id=" + s.id };
 }
-describe.skipIf(!enabled)("PostgreSQL communications and Mailpit", () => {
+describe.skipIf(!enabled)("communications, chat and mail queue", () => {
   beforeAll(async () => {
-    if (
-      new URL(process.env.DATABASE_URL ?? "").pathname !==
-        "/bunsai_communication_tests" ||
-      process.env.NODE_ENV === "production"
-    )
-      throw new Error("Use only disposable bunsai_communication_tests");
-    await sql`TRUNCATE users,rate_limits CASCADE`;
+    requireTestDatabase("bunsai_communication_tests");
+    if (isSQLite) {
+      const users = await sql`SELECT id FROM users LIMIT 1`;
+      if (users.length) throw new Error("Use a fresh SQLite test database");
+    } else {
+      await sql`TRUNCATE users,rate_limits CASCADE`;
+    }
     process.env.TRUSTED_PROXY_IPS = "";
     process.env.MAIL_SERVER = "127.0.0.1";
     process.env.MAIL_PORT = "1025";
     process.env.MAIL_SECURE = "false";
     process.env.MAIL_FROM_EMAIL = "communication-tests@example.test";
+    delete process.env.MAIL_USERNAME;
+    delete process.env.MAIL_PASSWORD;
     const { Bundana } = await import("../lib/Bundana");
     const { registerCommunications } = await import("./communications");
     const { registerDatabaseAdmin } = await import("./databaseAdmin");
@@ -178,6 +185,12 @@ describe.skipIf(!enabled)("PostgreSQL communications and Mailpit", () => {
     const ids = await Promise.all(responses.map((r) => r.json()));
     expect(ids[0].id).toBe(ids[1].id);
     directId = ids[0].id;
+    const chat = await json(`/api/chat/conversations/${directId}`, alice);
+    expect(chat.participants).toEqual([
+      { id: alice.id, username: "alice", isActive: true },
+      { id: bob.id, username: "bob", isActive: true },
+    ]);
+    expect((await json("/api/chat/conversations", bob)).items[0]).toEqual(chat);
     for (const who of [admin, outsider]) {
       expect(
         (
@@ -254,6 +267,7 @@ describe.skipIf(!enabled)("PostgreSQL communications and Mailpit", () => {
     ).toHaveLength(1);
     const notifs = await json("/api/notifications", bob);
     expect(notifs.unread).toBe(1);
+    expect(notifs.items[0].createdAt).toBe(messages[0].createdAt);
     notificationId = notifs.items[0].id;
     expect((await json("/api/notifications", outsider)).unread).toBe(0);
     expect(
@@ -400,6 +414,18 @@ describe.skipIf(!enabled)("PostgreSQL communications and Mailpit", () => {
     expect(created.status).toBe(201);
     const group = await created.json();
     expect(group.members).toHaveLength(3);
+    expect(
+      group.members.find((u: Fixture) => u.id === inactive.id).isActive,
+    ).toBe(false);
+    const directory = await json("/api/admin/communication-users?q=INACTIVE");
+    expect(directory.items).toEqual([
+      {
+        id: inactive.id,
+        username: "inactive",
+        email: inactive.email,
+        isActive: false,
+      },
+    ]);
     const preview = await request("/api/admin/communications/preview", "POST", {
       mode: "group",
       groupId: group.id,
@@ -503,19 +529,31 @@ describe.skipIf(!enabled)("PostgreSQL communications and Mailpit", () => {
       ),
     ).toBe(false);
   });
-  test("outbox delivers individually through Mailpit and records SMTP failures safely", async () => {
-    expect(await processCommunicationMail()).toBe(2);
+  test("outbox delivers individually and records SMTP failures safely", async () => {
+    const delivered: SendEmailOptions[] = [];
+    const capture = async (email: SendEmailOptions) => {
+      delivered.push(email);
+    };
+    expect(await processCommunicationMail(isSQLite ? capture : undefined)).toBe(
+      2,
+    );
     const rows =
       await sql`SELECT status FROM communication_email_jobs WHERE campaign_id=${campaignId}`;
     expect(rows.every((r: any) => r.status === "sent")).toBe(true);
-    const messages = await (
-      await fetch("http://127.0.0.1:8025/api/v1/messages?limit=100")
-    ).json();
-    const own = messages.messages.filter(
-      (m: any) => m.From.Address === "communication-tests@example.test",
-    );
-    expect(own.length).toBeGreaterThanOrEqual(2);
-    expect(own.every((m: any) => m.To.length === 1)).toBe(true);
+    if (isSQLite) {
+      expect(delivered.map((email) => email.to).sort()).toEqual(
+        [alice.email, bob.email].sort(),
+      );
+    } else {
+      const messages = await (
+        await fetch("http://127.0.0.1:8025/api/v1/messages?limit=100")
+      ).json();
+      const own = messages.messages.filter(
+        (m: any) => m.From.Address === "communication-tests@example.test",
+      );
+      expect(own.length).toBeGreaterThanOrEqual(2);
+      expect(own.every((m: any) => m.To.length === 1)).toBe(true);
+    }
     const input = campaign({ mode: "users", userIds: [outsider.id] }, "email");
     const id = Bun.randomUUIDv7();
     await sql`INSERT INTO communication_campaigns(id,created_by,client_id,request_hash,title,body,channel,severity,recipient_count) VALUES(${id},${admin.id},${input.clientId},'fixture','Failure fixture','failure','email','info',1)`;
@@ -538,20 +576,20 @@ describe.skipIf(!enabled)("PostgreSQL communications and Mailpit", () => {
   });
   test("pending delivery is cancelled after recipient email/status changes", async () => {
     const id = Bun.randomUUIDv7();
-    await sql`INSERT INTO communication_campaigns(id,created_by,client_id,request_hash,title,body,channel,severity,recipient_count) VALUES(${id},${admin.id},${Bun.randomUUIDv7()},'fixture','Change fixture','change','email','info',1)`;
-    await sql`INSERT INTO communication_email_jobs(campaign_id,user_id,recipient_email) VALUES(${id},${bob.id},${bob.email})`;
+    await sql`INSERT INTO communication_campaigns(id,created_by,client_id,request_hash,title,body,channel,severity,recipient_count) VALUES(${id},${admin.id},${Bun.randomUUIDv7()},'fixture','Change fixture','change','email','info',2)`;
+    await sql`INSERT INTO communication_email_jobs(campaign_id,user_id,recipient_email) VALUES(${id},${bob.id},${bob.email}),(${id},${outsider.id},${outsider.email})`;
     await sql`UPDATE users SET email='changed-recipient@example.test' WHERE id=${bob.id}`;
+    await sql`UPDATE users SET is_active=false WHERE id=${outsider.id}`;
     let sent = false;
     await processCommunicationMail(async () => {
       sent = true;
     });
     expect(sent).toBe(false);
-    expect(
-      (
-        await sql`SELECT status FROM communication_email_jobs WHERE campaign_id=${id}`
-      )[0].status,
-    ).toBe("cancelled");
+    const jobs =
+      await sql`SELECT status FROM communication_email_jobs WHERE campaign_id=${id}`;
+    expect(jobs.map((job) => job.status)).toEqual(["cancelled", "cancelled"]);
     await sql`UPDATE users SET email=${bob.email} WHERE id=${bob.id}`;
+    await sql`UPDATE users SET is_active=true WHERE id=${outsider.id}`;
   });
   test("generic database editor cannot mutate messaging tables or reveal outbox recipients", async () => {
     for (const table of [
@@ -643,7 +681,7 @@ describe.skipIf(!enabled)("PostgreSQL communications and Mailpit", () => {
       [admin.id, alice.id, bob.id, outsider.id].sort(),
     );
     const before =
-      await sql`SELECT count(*)::int AS total FROM communication_campaigns`;
+      await sql`SELECT CAST(count(*) AS integer) AS total FROM communication_campaigns`;
     await sql`UPDATE rate_limits SET request_count=6 WHERE scope IN ('communications.campaign.ip', 'communications.campaign.key')`;
     expect(
       (
@@ -655,13 +693,13 @@ describe.skipIf(!enabled)("PostgreSQL communications and Mailpit", () => {
       ).status,
     ).toBe(429);
     const count =
-      await sql`SELECT count(*)::int AS total FROM communication_campaigns`;
+      await sql`SELECT CAST(count(*) AS integer) AS total FROM communication_campaigns`;
     expect(count[0].total).toBe(before[0].total);
   });
   test("daily chat limits stop processing before a new message is inserted", async () => {
     const { rateLimitKeyHash } = await import("./rateLimit");
     const hash = rateLimitKeyHash("chat.daily.key", bob.id);
-    await sql`INSERT INTO rate_limits(scope,key_hash,window_started_at,request_count,expires_at) VALUES('chat.daily.key',${hash},now(),1000,now()+interval '1 day') ON CONFLICT(scope,key_hash) DO UPDATE SET request_count=1000`;
+    await sql`INSERT INTO rate_limits(scope,key_hash,window_started_at,request_count,expires_at) VALUES('chat.daily.key',${hash},${dbNow},1000,${timestamp(day)}) ON CONFLICT(scope,key_hash) DO UPDATE SET request_count=1000`;
     expect(
       (
         await request(
@@ -677,7 +715,7 @@ describe.skipIf(!enabled)("PostgreSQL communications and Mailpit", () => {
   test("uncertain deliveries never auto-resend and worker calls cannot overlap", async () => {
     const id = Bun.randomUUIDv7();
     await sql`INSERT INTO communication_campaigns(id,created_by,client_id,request_hash,title,body,channel,severity,recipient_count) VALUES(${id},${admin.id},${Bun.randomUUIDv7()},'fixture','Uncertain fixture','uncertain','email','info',1)`;
-    await sql`INSERT INTO communication_email_jobs(campaign_id,user_id,recipient_email,status,attempts,started_at) VALUES(${id},${outsider.id},${outsider.email},'processing',1,now()-interval '6 minutes')`;
+    await sql`INSERT INTO communication_email_jobs(campaign_id,user_id,recipient_email,status,attempts,started_at) VALUES(${id},${outsider.id},${outsider.email},'processing',1,${timestamp(-6 * 60_000)})`;
     let sent = false;
     await processCommunicationMail(async () => {
       sent = true;
@@ -706,12 +744,12 @@ describe.skipIf(!enabled)("PostgreSQL communications and Mailpit", () => {
   test("retention cleans old personal records without discarding queued email", async () => {
     const { runMaintenance } = await import("./maintenance");
     const id = Bun.randomUUIDv7();
-    await sql`INSERT INTO notifications(id,type,title,body,created_at) VALUES(${id},'test.old','Old','old',now()-interval '400 days')`;
+    await sql`INSERT INTO notifications(id,type,title,body,created_at) VALUES(${id},'test.old','Old','old',${timestamp(-400 * day)})`;
     await sql`INSERT INTO notification_recipients(notification_id,user_id) VALUES(${id},${bob.id})`;
     const messageId = Bun.randomUUIDv7();
-    await sql`INSERT INTO chat_messages(id,conversation_id,sender_id,client_id,body,created_at) VALUES(${messageId},${directId},${alice.id},${Bun.randomUUIDv7()},'old message',now()-interval '800 days')`;
+    await sql`INSERT INTO chat_messages(id,conversation_id,sender_id,client_id,body,created_at) VALUES(${messageId},${directId},${alice.id},${Bun.randomUUIDv7()},'old message',${timestamp(-800 * day)})`;
     const campaignId = Bun.randomUUIDv7();
-    await sql`INSERT INTO communication_campaigns(id,created_by,client_id,request_hash,title,body,channel,severity,recipient_count,created_at) VALUES(${campaignId},${admin.id},${Bun.randomUUIDv7()},'fixture','Keep queued','pending','email','info',1,now()-interval '400 days')`;
+    await sql`INSERT INTO communication_campaigns(id,created_by,client_id,request_hash,title,body,channel,severity,recipient_count,created_at) VALUES(${campaignId},${admin.id},${Bun.randomUUIDv7()},'fixture','Keep queued','pending','email','info',1,${timestamp(-400 * day)})`;
     await sql`INSERT INTO communication_email_jobs(campaign_id,user_id,recipient_email) VALUES(${campaignId},${bob.id},${bob.email})`;
     const result = await runMaintenance(new Date(), undefined, async () => ({
       filesRemoved: 0,

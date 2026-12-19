@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { sql } from "bun";
+import { requireTestDatabase } from "./integrationDatabase";
+import { isSQLite, sql } from "./database";
 
 const enabled = process.env.SETUP_INTEGRATION === "1";
 let server: Bun.Server<unknown>;
@@ -7,11 +8,9 @@ let origin: string;
 const userIds: string[] = [];
 const password = "InitialAdministrator123!";
 
-describe.skipIf(!enabled)("initial setup with PostgreSQL", () => {
+describe.skipIf(!enabled)("initial setup", () => {
   beforeAll(async () => {
-    if (new URL(process.env.DATABASE_URL ?? "").pathname !== "/bunsai_setup_tests" || process.env.NODE_ENV === "production") {
-      throw new Error("Setup integration tests require a disposable bunsai_setup_tests database");
-    }
+    requireTestDatabase("bunsai_setup_tests");
     const { default: app } = await import("./app");
     const { default: Setup } = await import("./setup");
     const { default: User } = await import("../entities/User");
@@ -73,7 +72,7 @@ describe.skipIf(!enabled)("initial setup with PostgreSQL", () => {
     expect(admins.length).toBe(1);
     const admin = admins[0];
     userIds.push(admin.id);
-    expect(admin.is_active).toBe(true);
+    expect(admin.is_active).toBe(isSQLite ? 1 : true);
     expect(admin.activation_token).toBeNull();
     expect(admin.password).not.toBe(password);
     expect(await Bun.password.verify(password, admin.password)).toBe(true);
@@ -100,7 +99,7 @@ describe.skipIf(!enabled)("initial setup with PostgreSQL", () => {
     await sql`INSERT INTO users (id, username, email, password, role, is_active) VALUES (${id}, 'cliadmin', 'cliadmin@example.test', 'unused', 'user', false)`;
     await sql`UPDATE users SET role = 'admin' WHERE id = ${id}`;
     const [state] = await sql`SELECT completed FROM app_setup WHERE singleton = true`;
-    expect(state.completed).toBe(true);
+    expect(state.completed).toBe(isSQLite ? 1 : true);
     await sql`DELETE FROM users WHERE id = ${id}`;
     expect(await (await fetch(`${origin}/api/setup`)).json()).toEqual({ required: false });
   });

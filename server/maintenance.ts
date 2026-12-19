@@ -1,5 +1,5 @@
 import { communicationRetentionCutoff } from "./communicationRetention";
-import { sql } from "bun";
+import { sql } from "./database";
 import { evictAssetCache } from "./assets";
 
 export const MAINTENANCE_JOB_TITLE = "bunsai-maintenance";
@@ -40,7 +40,7 @@ export function validateMaintenanceSchedule(value: string): string {
   return value;
 }
 
-const cleanupWithPostgres: CleanupExecutor = async (target, expiredBefore) => {
+const cleanupWithDatabase: CleanupExecutor = async (target, expiredBefore) => {
   switch (target) {
     case "notifications": {
       const cutoff = communicationRetentionCutoff(
@@ -106,7 +106,7 @@ const cleanupWithPostgres: CleanupExecutor = async (target, expiredBefore) => {
  */
 export async function runMaintenance(
   expiredBefore = new Date(),
-  execute: CleanupExecutor = cleanupWithPostgres,
+  execute: CleanupExecutor = cleanupWithDatabase,
   evictCache: typeof evictAssetCache = evictAssetCache,
 ): Promise<MaintenanceResult> {
   const result: MaintenanceResult = {

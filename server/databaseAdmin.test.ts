@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { isSQLite } from './database';
 import { buildDatabaseSelect, quoteIdentifier, safeDatabaseError, sensitiveColumn, validateDatabaseMutation } from './databaseAdmin';
 import type { DatabaseColumn, DatabaseTable } from '../client/databaseTypes';
 const column = (name: string, extra: Partial<DatabaseColumn> = {}): DatabaseColumn => ({ name, type: 'text', nullable: true, defaultValue: null, generated: false, primaryKey: false, sensitive: false, editable: true, references: [], ...extra });
@@ -14,7 +15,7 @@ describe('database editor security', () => {
     expect(text).not.toContain(attack);
     expect(bindings).toContain(attack);
     expect(text).not.toContain('"token"');
-    expect(text).toContain('NULL::text');
+    expect(text).toContain(isSQLite ? 'NULL AS "c3"' : 'NULL::text AS "c3"');
     for (const params of [{sortBy:'id; DROP TABLE users'}, {direction:'desc; DROP TABLE users'}, {filterColumn:'token'}, {sortBy:'token'}, {page:'0'}, {page:'2001'}, {limit:'51'}, {filterValue:'a'.repeat(1001)}, {filterOperator:'OR true'}]) expect(() => buildDatabaseSelect(table, new URLSearchParams(Object.entries(params).filter((entry): entry is [string, string] => typeof entry[1] === "string")))).toThrow();
   });
   test('requires full composite keys and a revision for writes', () => {
@@ -36,6 +37,13 @@ describe('database editor security', () => {
       const error = safeDatabaseError({errno,message:'password=secret',detail:'sensitive row',query:'secret SQL'}) as Error;
       expect(error.message).not.toContain('secret');
       expect(JSON.stringify(error)).not.toContain('sensitive');
+    }
+  });
+  test('handles numeric SQLite error numbers without exposing diagnostics', () => {
+    for (const [code, status] of [['SQLITE_CONSTRAINT_UNIQUE', 409], ['SQLITE_CONSTRAINT_CHECK', 422], ['SQLITE_BUSY', 409], ['SQLITE_ERROR', 500]] as const) {
+      const error = safeDatabaseError({ errno: 19, code, message: 'password=secret', sql: 'secret SQL' });
+      expect(error).toMatchObject({ status });
+      expect(JSON.stringify(error)).not.toContain('secret');
     }
   });
 });

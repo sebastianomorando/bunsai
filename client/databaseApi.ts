@@ -1,8 +1,8 @@
 import { apiRequest } from './api';
-import type { DatabaseQuery, DatabaseRow, DatabaseRows, DatabaseTable } from './databaseTypes';
+import type { DatabaseCatalog, DatabaseQuery, DatabaseRow, DatabaseRows, DatabaseTable } from './databaseTypes';
 const tablePath = (name: string) => `/api/database/tables/${encodeURIComponent(name)}`;
 export function fetchDatabaseTables(signal?: AbortSignal) {
-  return apiRequest<{ tables: { name: string; kind: 'table' | 'view' }[] }>('/api/database/tables', { signal, cache: 'no-store' });
+  return apiRequest<DatabaseCatalog>('/api/database/tables', { signal, cache: 'no-store' });
 }
 export function fetchDatabaseSchema(name: string, signal?: AbortSignal) {
   return apiRequest<DatabaseTable>(tablePath(name), { signal, cache: 'no-store' });

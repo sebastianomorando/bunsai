@@ -1,4 +1,4 @@
-import { sql, type SQL } from "bun";
+import { sql, isSQLite, isUniqueViolation, dbNow, forUpdate, rowVersion, type SQL } from "./database";
 import type { Bundana } from "../lib/Bundana";
 import { clearSessionCookie } from "../entities/Session";
 import { toPublicUser } from "../entities/User";
@@ -96,14 +96,16 @@ export async function accountTransaction<T>(
   run: (tx: SQL) => Promise<T>,
 ): Promise<T> {
   return sql.begin(async (tx) => {
-    await tx`SET LOCAL statement_timeout = '3s'`;
-    await tx`SET LOCAL lock_timeout = '2s'`;
-    // All management writes and invitation acceptance share this transaction
-    // lock: last-admin and invitation-authority checks cannot race each other.
-    await tx`SELECT pg_advisory_xact_lock(1742268051)`;
+    // Serialize authority checks and management writes. SQLite already
+    // holds the writer lock from BEGIN IMMEDIATE.
+    if (!isSQLite) {
+      await tx`SET LOCAL statement_timeout = '3s'`;
+      await tx`SET LOCAL lock_timeout = '2s'`;
+      await tx`SELECT pg_advisory_xact_lock(1742268051)`;
+    }
     if (actor) {
       const [admin] =
-        await tx`SELECT role,is_active FROM users WHERE id=${actor} FOR UPDATE`;
+        await tx`SELECT role,is_active FROM users WHERE id=${actor} ${forUpdate}`;
       if (!admin || admin.role !== "admin" || !admin.is_active)
         throw new NotAuthorizedError();
     }
@@ -113,7 +115,7 @@ export async function accountTransaction<T>(
 const userProjection = sql`id, username, email, role, is_active, date_created, date_updated, profile_asset_id`;
 export async function adminUserDetail(tx: SQL, id: string) {
   const [row] =
-    await tx`SELECT ${userProjection}, xmin::text AS revision FROM users WHERE id=${id}`;
+    await tx`SELECT ${userProjection}, ${rowVersion} AS revision FROM users WHERE id=${id}`;
   if (!row) throw new NotFoundError("Utente non trovato");
   return { user: toPublicUser(row)!, version: String(row.revision) };
 }
@@ -124,7 +126,7 @@ async function checkAccountCollision(
   id: string | null = null,
 ) {
   const rows =
-    await tx`SELECT id FROM users WHERE (username=${username} OR LOWER(email)=${email}) AND (${id}::uuid IS NULL OR id<>${id}::uuid) LIMIT 1`;
+    await tx`SELECT id FROM users WHERE (username=${username} OR LOWER(email)=${email}) AND (CAST(${id} AS TEXT) IS NULL OR id<>${id}) LIMIT 1`;
   if (rows.length)
     throw new ConflictError("Username o email già in uso", {
       code: "ADMIN_ACCOUNT_EXISTS",
@@ -165,7 +167,7 @@ export async function updateAdminManagedUser(
     throw new ValidationError("Versione richiesta");
   return accountTransaction(actor, async (tx) => {
     const [old] =
-      await tx`SELECT id,role,is_active,email,xmin::text AS revision FROM users WHERE id=${id} FOR UPDATE`;
+      await tx`SELECT id,role,is_active,email,${rowVersion} AS revision FROM users WHERE id=${id} ${forUpdate}`;
     if (!old) throw new NotFoundError("Utente non trovato");
     if (old.revision !== fields.version)
       throw new ConflictError("Il record è cambiato, aggiorna la pagina", {
@@ -182,7 +184,7 @@ export async function updateAdminManagedUser(
       (account.role !== "admin" || !account.isActive)
     ) {
       const [count] =
-        await tx`SELECT count(*)::int AS total FROM users WHERE role='admin' AND is_active=true`;
+        await tx`SELECT CAST(count(*) AS INTEGER) AS total FROM users WHERE role='admin' AND is_active=true`;
       if (count.total <= 1)
         throw new ValidationError("Deve restare un amministratore attivo", {
           code: "ADMIN_LAST_PROTECTED",
@@ -192,8 +194,8 @@ export async function updateAdminManagedUser(
     const revoke =
       old.email !== account.email ||
       old.role !== account.role ||
-      old.is_active !== account.isActive;
-    await tx`UPDATE users SET username=${account.username},email=${account.email},role=${account.role},is_active=${account.isActive},date_updated=now(),
+      Boolean(old.is_active) !== account.isActive;
+    await tx`UPDATE users SET username=${account.username},email=${account.email},role=${account.role},is_active=${account.isActive},date_updated=${dbNow},
       activation_token=CASE WHEN ${revoke} THEN NULL ELSE activation_token END,activation_token_expires_at=CASE WHEN ${revoke} THEN NULL ELSE activation_token_expires_at END,api_token=CASE WHEN ${revoke} THEN NULL ELSE api_token END WHERE id=${id}`;
     if (revoke) {
       await tx`DELETE FROM sessions WHERE user_id=${id}`;
@@ -225,12 +227,13 @@ export async function listUserSessions(id: string, req: Bun.BunRequest) {
   const [exists] = await sql`SELECT id FROM users WHERE id=${id}`;
   if (!exists) throw new NotFoundError("Utente non trovato");
   const [count] =
-    await sql`SELECT count(*)::int AS total FROM sessions WHERE user_id=${id}`;
+    await sql`SELECT CAST(count(*) AS INTEGER) AS total FROM sessions WHERE user_id=${id}`;
   const rows =
     await sql`SELECT management_id AS id,created_at AS "createdAt",expires_at AS "expiresAt",user_agent AS "userAgent",ip_address AS "ipAddress",
-    id=${req.cookies.get("session_id") ?? null}::uuid AS current,expires_at>now() AS active
+    id=${req.cookies.get("session_id")?.toLowerCase() ?? null} AS current,expires_at>${dbNow} AS active
     FROM sessions WHERE user_id=${id} ORDER BY created_at DESC,management_id LIMIT ${limit} OFFSET ${offset}`;
-  return { items: rows, page, limit, total: count.total };
+  const items = rows.map(row => ({ ...row, current: Boolean(row.current), active: Boolean(row.active) }));
+  return { items, page, limit, total: count.total };
 }
 async function revokeSessions(
   actor: string,
@@ -264,10 +267,10 @@ export async function adminSendPasswordReset(actor: string, id: string) {
     hash = hashPasswordResetToken(token),
     resetId = Bun.randomUUIDv7();
   const email = await accountTransaction(actor, async (tx) => {
-    const [user] = await tx`SELECT email FROM users WHERE id=${id} FOR UPDATE`;
+    const [user] = await tx`SELECT email FROM users WHERE id=${id} ${forUpdate}`;
     if (!user) throw new NotFoundError("Utente non trovato");
     await tx`DELETE FROM password_resets WHERE user_id=${id}`;
-    await tx`INSERT INTO password_resets (id,user_id,token,expires_at,created_at) VALUES (${resetId},${id},${hash},${new Date(Date.now() + PASSWORD_RESET_TTL_MS)},now())`;
+    await tx`INSERT INTO password_resets (id,user_id,token,expires_at,created_at) VALUES (${resetId},${id},${hash},${new Date(Date.now() + PASSWORD_RESET_TTL_MS)},${dbNow})`;
     return String(user.email);
   });
   try {
@@ -302,9 +305,9 @@ async function dispatchInvitation(
   const hash = hashInvitationToken(token);
   try {
     await sendInvitationEmail(email, token, locale);
-    await sql`UPDATE user_invitations SET last_sent_at=now() WHERE id=${id} AND token_hash=${hash}`;
+    await sql`UPDATE user_invitations SET last_sent_at=${dbNow} WHERE id=${id} AND token_hash=${hash}`;
   } catch {
-    await sql`UPDATE user_invitations SET revoked_at=now(),token_hash=NULL WHERE id=${id} AND token_hash=${hash} AND accepted_at IS NULL`;
+    await sql`UPDATE user_invitations SET revoked_at=${dbNow},token_hash=NULL WHERE id=${id} AND token_hash=${hash} AND accepted_at IS NULL`;
     throw new HttpError(503, "Invio email non riuscito", {
       code: "MAIL_DELIVERY_FAILED",
     });
@@ -326,7 +329,7 @@ export async function createUserInvitation(actor: string, input: unknown) {
       throw new ConflictError("Email già in uso", {
         code: "ADMIN_ACCOUNT_EXISTS",
       });
-    await tx`UPDATE user_invitations SET revoked_at=now(),token_hash=NULL WHERE LOWER(email)=${data.email} AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at<=now()`;
+    await tx`UPDATE user_invitations SET revoked_at=${dbNow},token_hash=NULL WHERE LOWER(email)=${data.email} AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at<=${dbNow}`;
     const pending =
       await tx`SELECT id FROM user_invitations WHERE LOWER(email)=${data.email} AND accepted_at IS NULL AND revoked_at IS NULL LIMIT 1`;
     if (pending.length)
@@ -341,7 +344,7 @@ export async function resendUserInvitation(actor: string, id: string) {
   const token = createInvitationToken();
   const data = await accountTransaction(actor, async (tx) => {
     const [invite] =
-      await tx`SELECT * FROM user_invitations WHERE id=${id} FOR UPDATE`;
+      await tx`SELECT * FROM user_invitations WHERE id=${id} ${forUpdate}`;
     if (!invite) throw new NotFoundError();
     if (invite.accepted_at) throw invalidInvitation();
     const existing =
@@ -364,7 +367,7 @@ export async function resendUserInvitation(actor: string, id: string) {
 async function validInvitation(tx: SQL, token: string) {
   const [invite] =
     await tx`SELECT i.id,i.email,i.role,i.locale,i.expires_at,i.invited_by FROM user_invitations i JOIN users u ON u.id=i.invited_by
-    WHERE i.token_hash=${hashInvitationToken(token)} AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>now() AND u.role='admin' AND u.is_active=true`;
+    WHERE i.token_hash=${hashInvitationToken(token)} AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>${dbNow} AND u.role='admin' AND u.is_active=true`;
   if (!invite) throw invalidInvitation();
   return invite;
 }
@@ -393,7 +396,7 @@ export async function acceptUserInvitation(input: unknown) {
     await checkAccountCollision(tx, fields.username, String(current.email));
     const id = Bun.randomUUIDv7();
     await tx`INSERT INTO users (id,username,email,password,role,is_active) VALUES (${id},${fields.username},${current.email},${hash},${current.role},true)`;
-    await tx`UPDATE user_invitations SET accepted_at=now(),token_hash=NULL WHERE id=${current.id}`;
+    await tx`UPDATE user_invitations SET accepted_at=${dbNow},token_hash=NULL WHERE id=${current.id}`;
     return { created: true };
   });
 }
@@ -441,7 +444,7 @@ export function registerUserAdmin(app: Bundana<unknown>) {
         });
       } catch (error) {
         let safe = safeDatabaseError(error);
-        if ((error as { errno?: string })?.errno === "23505")
+        if (isUniqueViolation(error))
           safe = new ConflictError("Username, email o invito già in uso", {
             code: "ADMIN_ACCOUNT_EXISTS",
           });
@@ -489,7 +492,7 @@ export function registerUserAdmin(app: Bundana<unknown>) {
   route("GET", "/api/admin/invitations", async (_actor, req) => {
     const { page, limit, offset } = paging(req);
     const [count] =
-      await sql`SELECT count(*)::int AS total FROM user_invitations`;
+      await sql`SELECT CAST(count(*) AS INTEGER) AS total FROM user_invitations`;
     const rows =
       await sql`SELECT ${inviteProjection} FROM user_invitations ORDER BY created_at DESC,id LIMIT ${limit} OFFSET ${offset}`;
     return {
@@ -522,7 +525,7 @@ export function registerUserAdmin(app: Bundana<unknown>) {
   route("DELETE", "/api/admin/invitations/:id", (actor, req) =>
     accountTransaction(actor, async (tx) => {
       const rows =
-        await tx`UPDATE user_invitations SET revoked_at=now(),token_hash=NULL WHERE id=${param(req, "id")} AND accepted_at IS NULL RETURNING id`;
+        await tx`UPDATE user_invitations SET revoked_at=${dbNow},token_hash=NULL WHERE id=${param(req, "id")} AND accepted_at IS NULL RETURNING id`;
       if (!rows.length) throw new NotFoundError();
       return { revoked: true };
     }),

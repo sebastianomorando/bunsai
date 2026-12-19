@@ -1,7 +1,11 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { sql } from "bun";
+import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
+import { requireTestDatabase } from "./integrationDatabase";
+import { isSQLite, sql, type SQL } from "./database";
 import { createInvitationToken, hashInvitationToken } from "./invitations";
+import * as mail from "./mail";
 const enabled = process.env.USER_ADMIN_INTEGRATION === "1";
+const outbox = new Map<string, string>();
+let restoreMail: (() => void) | undefined;
 let server: Bun.Server<unknown>,
   origin: string,
   actor: string,
@@ -50,7 +54,7 @@ async function seededInvite(
   await sql`INSERT INTO user_invitations (id,email,role,invited_by,token_hash,expires_at) VALUES (${id},${email},${role},${actor},${hashInvitationToken(token)},${new Date(Date.now() + 60000)})`;
   return { id, token, email };
 }
-async function emailToken(email: string) {
+async function mailpitText(email: string) {
   const messages = await (
     await fetch("http://127.0.0.1:8025/api/v1/messages?limit=100")
   ).json();
@@ -61,19 +65,27 @@ async function emailToken(email: string) {
   const detail = await (
     await fetch(`http://127.0.0.1:8025/api/v1/message/${message.ID}`)
   ).json();
-  const token = String(detail.Text).match(/#token=([\w-]{43})/)?.[1];
+  return String(detail.Text);
+}
+async function emailToken(email: string) {
+  const text = isSQLite ? outbox.get(email) : await mailpitText(email);
+  const token = text?.match(/#token=([\w-]{43})/)?.[1];
   expect(token).toBeDefined();
   return token!;
 }
-describe.skipIf(!enabled)("PostgreSQL user management and Mailpit", () => {
+describe.skipIf(!enabled)("user management", () => {
   beforeAll(async () => {
-    if (
-      new URL(process.env.DATABASE_URL ?? "").pathname !==
-        "/bunsai_user_admin_tests" ||
-      process.env.NODE_ENV === "production"
-    )
-      throw new Error("Use only disposable bunsai_user_admin_tests");
-    await sql`TRUNCATE user_invitations,password_resets,sessions,users,rate_limits CASCADE`;
+    requireTestDatabase("bunsai_user_admin_tests");
+    if (isSQLite) {
+      if ((await sql`SELECT id FROM users LIMIT 1`).length) throw new Error("Use a fresh SQLite test database");
+      const delivery = spyOn(mail, "sendEmail").mockImplementation(async ({ to, text }) => {
+        if (!process.env.MAIL_FROM_EMAIL) throw new Error("Missing test sender");
+        outbox.set(String(to), text ?? "");
+      });
+      restoreMail = () => delivery.mockRestore();
+    } else {
+      await sql`TRUNCATE user_invitations,password_resets,sessions,users,rate_limits CASCADE`;
+    }
     const { Bundana } = await import("../lib/Bundana");
     const { registerUserAdmin } = await import("./userAdmin");
     const { registerClassRoutes } = await import("./decorators");
@@ -102,6 +114,8 @@ describe.skipIf(!enabled)("PostgreSQL user management and Mailpit", () => {
   });
   afterAll(async () => {
     server?.stop(true);
+    restoreMail?.();
+    outbox.clear();
     await sql.close();
   });
   test("all management endpoints require an active administrator", async () => {
@@ -262,7 +276,7 @@ describe.skipIf(!enabled)("PostgreSQL user management and Mailpit", () => {
   });
   test("preserves email confirmation on non-security edits and checks current privileges", async () => {
     const target = await fixture("user", false);
-    await sql`UPDATE users SET activation_token='confirmation-hash',activation_token_expires_at=now()+interval '1 hour' WHERE id=${target.id}`;
+    await sql`UPDATE users SET activation_token='confirmation-hash',activation_token_expires_at=${new Date(Date.now() + 3_600_000)} WHERE id=${target.id}`;
     const detail = await (
       await request(`/api/admin/users/${target.id}`)
     ).json();
@@ -312,7 +326,7 @@ describe.skipIf(!enabled)("PostgreSQL user management and Mailpit", () => {
       ).status,
     ).not.toBe(200);
   });
-  test("invites via SMTP, rotates links on resend and accepts exactly once", async () => {
+  test("sends invitations, rotates links on resend and accepts exactly once", async () => {
     const email = Bun.randomUUIDv7() + "@example.test";
     const created = await request("/api/admin/invitations", "POST", {
       email,
@@ -371,7 +385,7 @@ describe.skipIf(!enabled)("PostgreSQL user management and Mailpit", () => {
     const [user] =
       await sql`SELECT role,is_active,password FROM users WHERE email=${email}`;
     expect(user.role).toBe("user");
-    expect(user.is_active).toBe(true);
+    expect(user.is_active).toBe(isSQLite ? 1 : true);
     expect(await Bun.password.verify(password, user.password)).toBe(true);
     expect(
       (await request("/api/invitations/inspect", "POST", { token }, "")).status,
@@ -379,7 +393,7 @@ describe.skipIf(!enabled)("PostgreSQL user management and Mailpit", () => {
   });
   test("rejects revoked, expired, existing-email and unauthorized-inviter invitations", async () => {
     const expired = await seededInvite();
-    await sql`UPDATE user_invitations SET expires_at=now()-interval '1 second' WHERE id=${expired.id}`;
+    await sql`UPDATE user_invitations SET expires_at=${new Date(Date.now() - 1000)} WHERE id=${expired.id}`;
     expect(
       (
         await request(
@@ -458,7 +472,7 @@ describe.skipIf(!enabled)("PostgreSQL user management and Mailpit", () => {
       ).status,
     ).toBe(401);
     const expired = await fixture("admin");
-    await sql`UPDATE sessions SET expires_at=now()-interval '1 second' WHERE user_id=${expired.id}`;
+    await sql`UPDATE sessions SET expires_at=${new Date(Date.now() - 1000)} WHERE user_id=${expired.id}`;
     expect(
       (
         await request(
@@ -470,7 +484,7 @@ describe.skipIf(!enabled)("PostgreSQL user management and Mailpit", () => {
       ).status,
     ).toBe(401);
   });
-  test("SMTP failures invalidate only the newly generated credentials", async () => {
+  test("delivery failures invalidate only the newly generated credentials", async () => {
     const { adminSendPasswordReset, createUserInvitation } = await import(
       "./userAdmin"
     );
@@ -524,7 +538,7 @@ describe.skipIf(!enabled)("PostgreSQL user management and Mailpit", () => {
       expect(results.filter((r) => r.status === "fulfilled").length).toBe(1);
       expect(
         (
-          await sql`SELECT count(*)::int AS total FROM users WHERE role='admin' AND is_active=true`
+          await sql`SELECT CAST(count(*) AS INTEGER) AS total FROM users WHERE role='admin' AND is_active=true`
         )[0].total,
       ).toBe(1);
       const winner = (
@@ -546,7 +560,7 @@ describe.skipIf(!enabled)("PostgreSQL user management and Mailpit", () => {
       ).toBe(422);
       expect(
         (
-          await sql`SELECT count(*)::int AS total FROM users WHERE role='admin' AND is_active=true`
+          await sql`SELECT CAST(count(*) AS INTEGER) AS total FROM users WHERE role='admin' AND is_active=true`
         )[0].total,
       ).toBe(1);
     } finally {
@@ -575,36 +589,54 @@ describe.skipIf(!enabled)("PostgreSQL user management and Mailpit", () => {
   test("in-flight profile edits cannot resurrect revoked credentials or disabled accounts", async () => {
     for (const disable of [false, true]) {
       const target = await fixture("admin");
-      await sql`UPDATE users SET api_token=${target.id},activation_token='old-confirmation',activation_token_expires_at=now()+interval '1 hour' WHERE id=${target.id}`;
-      let response: Promise<Response> | undefined;
-      await sql.begin(async (tx) => {
-        await tx`SELECT pg_advisory_xact_lock(1742268051)`;
-        response = request(
-          "/api/profile",
-          "PATCH",
-          { username: "racing-" + target.id },
-          target.cookie,
-        );
-        let waiting = false;
-        for (let i = 0; i < 100; i++) {
-          const rows =
-            await sql`SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND wait_event='advisory' AND query LIKE '%pg_advisory_xact_lock(1742268051)%'`;
-          if (rows.length) {
-            waiting = true;
-            break;
-          }
-          await Bun.sleep(10);
-        }
-        expect(waiting).toBe(true);
+      await sql`UPDATE users SET api_token=${target.id},activation_token='old-confirmation',activation_token_expires_at=${new Date(Date.now() + 3_600_000)} WHERE id=${target.id}`;
+      const edit = () => request("/api/profile", "PATCH", { username: "racing-" + target.id }, target.cookie);
+      const revoke = async (tx: SQL) => {
         await tx`UPDATE users SET role='user',is_active=${!disable},api_token=NULL,activation_token=NULL,activation_token_expires_at=NULL WHERE id=${target.id}`;
         await tx`DELETE FROM sessions WHERE user_id=${target.id}`;
-      });
-      expect((await response!).status).toBe(disable ? 401 : 200);
+      };
+      let response: Response;
+      if (isSQLite) {
+        // SQLite serializes transactions. Revoke after the profile was read
+        // but before its write transaction starts, without relying on timing.
+        const { default: User } = await import("../entities/User");
+        const read = User.getById;
+        const lookup = spyOn(User, "getById").mockImplementationOnce(async (id) => {
+          const user = await read(id);
+          await sql.begin(revoke);
+          return user;
+        });
+        try {
+          response = await edit();
+        } finally {
+          lookup.mockRestore();
+        }
+      } else {
+        let pending: Promise<Response> | undefined;
+        await sql.begin(async (tx) => {
+          await tx`SELECT pg_advisory_xact_lock(1742268051)`;
+          pending = edit();
+          let waiting = false;
+          for (let i = 0; i < 100; i++) {
+            const rows =
+              await sql`SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND wait_event='advisory' AND query LIKE '%pg_advisory_xact_lock(1742268051)%'`;
+            if (rows.length) {
+              waiting = true;
+              break;
+            }
+            await Bun.sleep(10);
+          }
+          expect(waiting).toBe(true);
+          await revoke(tx);
+        });
+        response = await pending!;
+      }
+      expect(response.status).toBe(disable ? 401 : 200);
       const [row] =
         await sql`SELECT api_token,activation_token,is_active FROM users WHERE id=${target.id}`;
       expect(row.api_token).toBeNull();
       expect(row.activation_token).toBeNull();
-      expect(row.is_active).toBe(!disable);
+      expect(row.is_active).toBe(isSQLite ? Number(!disable) : !disable);
     }
   });
 

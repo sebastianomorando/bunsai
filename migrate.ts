@@ -1,58 +1,62 @@
-import { sql } from "bun";
+import { sql as postgres } from "bun";
+import { join } from "node:path";
+import { isSQLite, sql } from "./server/database";
 
-const runMigration = async (filePath: string): Promise<boolean> => {
-  try {
-    await sql.file(filePath);
-    await sql`INSERT INTO migrations (name) VALUES (${filePath.split("/").pop()})`;
-    console.log(`Migration eseguita: ${filePath}`);
+async function migrateSQLite(file: string, path: string) {
+  const source = await Bun.file(path).text();
+  const applied = await sql.begin(async (tx) => {
+    const [ledger] = await tx`SELECT 1 FROM sqlite_schema WHERE type='table' AND name='migrations'`;
+    if (ledger) {
+      const [existing] = await tx`SELECT 1 FROM migrations WHERE name=${file}`;
+      if (existing) return false;
+    }
+    // Only trusted migration files, never request data. The schema and its
+    // ledger entry are committed together, even on first installation.
+    await tx.unsafe(source);
+    await tx`INSERT INTO migrations (name) VALUES (${file})`;
     return true;
+  });
+  console.log(`Migration ${applied ? "eseguita" : "gia applicata"}: ${file}`);
+}
+
+async function migratePostgres(file: string, path: string) {
+  try {
+    await postgres.file(path);
+    await postgres`INSERT INTO migrations (name) VALUES (${file})`;
+    console.log(`Migration eseguita: ${file}`);
   } catch (error) {
-    console.error(`Errore migration ${filePath}:`, error);
     try {
-      await sql`ROLLBACK`;
+      await postgres`ROLLBACK`;
     } catch {
       // Ignoriamo rollback su connessione non in transazione.
     }
-    return false;
+    throw new Error(`Migration fallita: ${file}`, { cause: error });
   }
-};
+}
 
-const getAppliedMigrations = async (): Promise<Set<string>> => {
+async function appliedPostgresMigrations(): Promise<Set<string>> {
   try {
-    const result = await sql`SELECT name FROM migrations`;
+    const result = await postgres`SELECT name FROM migrations`;
     return new Set(result.map((row: { name: string }) => String(row.name)));
-  } catch (error: unknown) {
-    const maybePostgresError = error as { errno?: string };
-
-    if (maybePostgresError?.errno === "42P01") {
-      return new Set<string>();
-    }
-
+  } catch (error) {
+    if ((error as { errno?: string })?.errno === "42P01") return new Set();
     throw error;
   }
-};
-
-const appliedMigrations = await getAppliedMigrations();
-
-const glob = new Bun.Glob("*.sql");
-const migrationFiles: string[] = [];
-
-for await (const file of glob.scan("migrations")) {
-  migrationFiles.push(file);
 }
 
-migrationFiles.sort((left, right) => left.localeCompare(right, "en"));
+export async function migrate() {
+  const directory = join(import.meta.dir, "migrations", isSQLite ? "sqlite" : "");
+  const files = Array.from(new Bun.Glob("*.sql").scanSync(directory));
+  files.sort((left, right) => left.localeCompare(right, "en"));
+  const applied = isSQLite ? null : await appliedPostgresMigrations();
 
-for (const file of migrationFiles) {
-  if (appliedMigrations.has(file)) {
-    console.log(`Migration gia applicata: ${file}`);
-    continue;
+  for (const file of files) {
+    const path = join(directory, file);
+    if (isSQLite) await migrateSQLite(file, path);
+    else if (applied?.has(file)) console.log(`Migration gia applicata: ${file}`);
+    else await migratePostgres(file, path);
   }
-
-  const ok = await runMigration(`./migrations/${file}`);
-  if (!ok) {
-    throw new Error(`Migration fallita: ${file}`);
-  }
+  console.log("Migrazioni completate.");
 }
 
-console.log("Migrazioni completate.");
+if (import.meta.main) await migrate();

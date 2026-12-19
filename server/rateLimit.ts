@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
-import { sql } from "bun";
+import { sql, isSQLite } from "./database";
 import { RateLimitError } from "./errors";
 
 const SECOND = 1_000;
@@ -166,7 +166,8 @@ export function validateRateLimitConfiguration(): void {
   void rateLimitSecret();
 }
 
-const postgresRateLimitStore: RateLimitStore = async ({
+const least = isSQLite ? sql`min` : sql`LEAST`;
+const databaseRateLimitStore: RateLimitStore = async ({
   scope,
   keyHash,
   maxCount,
@@ -184,7 +185,7 @@ const postgresRateLimitStore: RateLimitStore = async ({
       END,
       request_count = CASE
         WHEN rate_limits.window_started_at <= ${resetBefore} THEN 1
-        ELSE LEAST(rate_limits.request_count + 1, ${maxCount})
+        ELSE ${least}(rate_limits.request_count + 1, ${maxCount})
       END,
       expires_at = CASE
         WHEN rate_limits.window_started_at <= ${resetBefore} THEN ${expiresAt}
@@ -253,7 +254,7 @@ export async function enforceRateLimit(
   const now = options.now ?? new Date();
   const expiresAt = new Date(now.getTime() + policy.windowMs);
   const scope = `${policy.scope}.${discriminator}`;
-  const record = await (options.store ?? postgresRateLimitStore)({
+  const record = await (options.store ?? databaseRateLimitStore)({
     scope,
     keyHash: rateLimitKeyHash(scope, key),
     maxCount: policy.limit + 1,

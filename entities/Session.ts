@@ -1,4 +1,4 @@
-import { sql } from "bun";
+import { sql } from "../server/database";
 import User from "./User";
 import { requestClientAddress } from "../server/rateLimit";
 
@@ -69,7 +69,10 @@ class Session {
       ip_address: req && server ? requestClientAddress(req, server) : "",
     };
 
-    await sql`INSERT INTO sessions ${sql(sessionRecord)}`;
+    await sql`
+      INSERT INTO sessions (id, user_id, expires_at, user_agent, ip_address)
+      VALUES (${sessionRecord.id}, ${userId}, ${sessionRecord.expires_at}, ${sessionRecord.user_agent}, ${sessionRecord.ip_address})
+    `;
 
     if (req) {
       req.cookies.set({
@@ -95,7 +98,7 @@ class Session {
     const rows = await sql`
       SELECT s.id, s.user_id, s.expires_at, s.user_agent, s.ip_address
       FROM sessions s JOIN users u ON u.id = s.user_id
-      WHERE s.id = ${sessionId} AND s.expires_at > ${new Date()} AND u.is_active = true
+      WHERE s.id = ${sessionId.toLowerCase()} AND s.expires_at > ${new Date()} AND u.is_active = true
     `;
 
     if (rows.length === 0) {

@@ -6,6 +6,15 @@ Questo documento riassume l’audit statico del repository e gli interventi appl
 
 ## Interventi completati
 
+### SQLite opzionale (19 dicembre 2026)
+
+- `bun run dev:sqlite` ascolta solo su `127.0.0.1:3031`, usa file locali, ignora gli header del proxy e disabilita SMTP. Il comando rifiuta `NODE_ENV=production`. Il primo visitatore locale può creare l’amministratore. Per il deployment usare `bun run start`, HTTPS, un `APP_URL` esatto e un `RATE_LIMIT_SECRET` privato di almeno 32 caratteri.
+- La configurazione del server determina il percorso del database. Le richieste HTTP non possono scegliere il file o inviare SQL. Il processo crea il file con permessi `0600` e le nuove directory con `0700` sui sistemi POSIX. I permessi esistenti restano invariati. Il file contiene sessioni, account e messaggi privati. Proteggere directory, file ausiliari `-wal` e `-shm` e backup con i permessi del sistema operativo. Tenere il database fuori dalle directory pubbliche, dagli upload e dalla cache. Per le copie a caldo usare il backup SQLite, perché il solo file principale può escludere transazioni recenti.
+- Le query usano parametri di Bun SQL. Il runner esegue solo le migrazioni presenti nel repository e registra ogni file nella stessa transazione delle sue modifiche. I messaggi del driver vengono rimossi dalle risposte e dai log delle route. Il pannello verifica sessione e ruolo, valida gli identificatori sul catalogo `main` e nasconde segreti, comunicazioni private, viste e tabelle interne o virtuali. Le tabelle aggiunte dall’applicazione sono in sola lettura nel pannello.
+- La connessione applica i vincoli esterni e conserva le date in UTC. La coda locale impedisce a una richiesta di partecipare alla transazione di un’altra. SQLite acquisisce il blocco di scrittura con `BEGIN IMMEDIATE` prima dei controlli su setup, ruoli e inviti. Le revisioni di utenti, asset e gruppi rilevano scritture concorrenti. Restano attivi i controlli di origine, proprietà e partecipazione alle conversazioni e i limiti condivisi nel database.
+- Usare un disco locale persistente e una singola istanza. SQLite serializza le scritture e attende fino a due secondi per un blocco. Le query sincrone complesse possono occupare il processo anche oltre questo intervallo. Dimensionare lo spazio disponibile, monitorare WAL e cache e pianificare la manutenzione. Per più repliche o molti scrittori concorrenti preferire PostgreSQL.
+- `bun run test:sqlite` copre le migrazioni ripetute, i rollback, i permessi del file, la concorrenza, l’autenticazione, il consumo dei token, la revoca delle sessioni, i limiti, la manutenzione, le API degli asset e del pannello e l’isolamento delle comunicazioni. Le email di test sono simulate in memoria. La suite PostgreSQL è stata verificata con cluster temporanei, Mailpit locale e un servizio S3 simulato. `bun audit` non ha segnalato vulnerabilità.
+
 ### Adozione di Bun 1.5
 
 - La versione minima, il package manager dichiarato, `@types/bun` e l’immagine Docker Compose sono allineati a Bun 1.5.0.

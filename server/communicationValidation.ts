@@ -27,8 +27,6 @@ export function userIds(value: unknown, max = 500): string[] {
     throw new ValidationError("Destinatari non validi");
   return [...new Set(value.map(requireUuid))];
 }
-export const uuidArray = (values: string[]) =>
-  `{${values.map(requireUuid).join(",")}}`;
 export function safeActionUrl(value: unknown): string | null {
   if (value === undefined || value === null || value === "") return null;
   if (

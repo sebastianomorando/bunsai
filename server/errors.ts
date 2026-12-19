@@ -1,3 +1,5 @@
+import { SQL } from "bun";
+
 export type ErrorDetails = Record<string, unknown> | undefined;
 export type ErrorLogContext = {
   method?: string;
@@ -114,6 +116,14 @@ export function errorToResponse(
   error: unknown,
   context: ErrorLogContext = {}
 ): Response {
+  // Driver messages may include values from a row or a custom trigger.
+  // Never send the original error to either the client or the route logger.
+  if (error instanceof SQL.SQLError) {
+    const busy = error instanceof SQL.SQLiteError && /^SQLITE_(BUSY|LOCKED)/.test(error.code);
+    error = busy
+      ? new HttpError(503, "Database occupato, riprova", { code: "DATABASE_BUSY", headers: { "Retry-After": "2" } })
+      : new HttpError(500, "Internal Server Error", { code: "INTERNAL_SERVER_ERROR" });
+  }
   logError(error, context);
 
   if (isHttpError(error)) {

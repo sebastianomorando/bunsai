@@ -1,4 +1,4 @@
-import { sql } from "bun";
+import { sql, forUpdate, isUniqueViolation } from "./database";
 import { Args, Req, Route, Server } from "./decorators";
 import { BadRequestError, ConflictError, NotAuthorizedError, ValidationError } from "./errors";
 import { enforceRequestRateLimit } from "./rateLimit";
@@ -68,7 +68,7 @@ export async function setupRequired(): Promise<boolean> {
     FROM app_setup WHERE singleton = true
   `;
   // A missing control row must fail closed.
-  return row?.required === true;
+  return row?.required === true || row?.required === 1;
 }
 
 function setupClosed(): ConflictError {
@@ -85,7 +85,7 @@ export async function createInitialAdmin(input: unknown): Promise<void> {
   try {
     const passwordHash = await Bun.password.hash(password);
     await sql.begin(async (transaction) => {
-      const [state] = await transaction`SELECT completed FROM app_setup WHERE singleton = true FOR UPDATE`;
+      const [state] = await transaction`SELECT completed FROM app_setup WHERE singleton = true ${forUpdate}`;
       if (!state || state.completed) throw setupClosed();
       const admins = await transaction`SELECT id FROM users WHERE role = 'admin' LIMIT 1`;
       if (admins.length) throw setupClosed();
@@ -98,7 +98,7 @@ export async function createInitialAdmin(input: unknown): Promise<void> {
       await transaction`UPDATE app_setup SET completed = true WHERE singleton = true`;
     });
   } catch (error) {
-    if ((error as { code?: string; errno?: string })?.code === "23505" || (error as { errno?: string })?.errno === "23505") {
+    if (isUniqueViolation(error)) {
       throw new ConflictError("Username o email già in uso", { code: "SETUP_ACCOUNT_EXISTS" });
     }
     throw error;

@@ -100,7 +100,6 @@ function serializeEviction<T>(operation: () => Promise<T>): Promise<T> {
 }
 
 async function cacheEntries(): Promise<CacheEntry[]> {
-  await ensureAssetDirectories();
   const entries = await readdir(ASSET_CACHE_DIR, { withFileTypes: true });
   const result: CacheEntry[] = [];
   for (const entry of entries) {
@@ -152,6 +151,8 @@ export function evictAssetCache(options: {
   graceMs?: number;
 } = {}): Promise<AssetCacheEvictionResult> {
   return serializeEviction(async () => {
+    // A freshly migrated instance may not have transformed an image yet.
+    await ensureAssetDirectories();
     const now = options.now ?? new Date();
     const maxBytes = positiveLimit(options.maxBytes ?? cacheByteLimit, cacheByteLimit, Number.MAX_SAFE_INTEGER);
     const maxFiles = positiveLimit(options.maxFiles ?? cacheFileLimit, cacheFileLimit, 1_000_000);

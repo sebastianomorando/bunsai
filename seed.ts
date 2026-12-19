@@ -1,4 +1,4 @@
-import { sql } from "bun";
+import { sql } from "./server/database";
 
 type SeedRole = "user" | "admin";
 
@@ -47,19 +47,8 @@ async function upsertUser(user: SeedUser) {
   const now = new Date();
 
   await sql`
-    INSERT INTO users ${sql({
-      id: Bun.randomUUIDv7(),
-      date_created: now,
-      date_updated: now,
-      email: user.email,
-      password: user.passwordHash,
-      username: user.username,
-      role: user.role,
-      is_active: true,
-      activation_token: null,
-      activation_token_expires_at: null,
-      api_token: null,
-    })}
+    INSERT INTO users (id, date_created, date_updated, email, password, username, role, is_active, activation_token, activation_token_expires_at, api_token)
+    VALUES (${Bun.randomUUIDv7()}, ${now}, ${now}, ${user.email}, ${user.passwordHash}, ${user.username}, ${user.role}, true, NULL, NULL, NULL)
     ON CONFLICT (username)
     DO UPDATE SET
       email = EXCLUDED.email,

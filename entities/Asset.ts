@@ -1,4 +1,4 @@
-import { sql } from "bun";
+import { sql, isSQLite, dbNow, rowVersion, shareLock, stringPosition } from "../server/database";
 import Session from "./Session";
 import {
   Args,
@@ -73,7 +73,7 @@ async function findAsset(id: string) {
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))
     throw new NotFoundError("Asset non trovato");
   const rows =
-    await sql`SELECT *,xmin::text AS metadata_version FROM assets WHERE id = ${id}`;
+    await sql`SELECT *,${rowVersion} AS metadata_version FROM assets WHERE id = ${id}`;
   if (!rows.length) throw new NotFoundError("Asset non trovato");
   return rows[0] as AssetRecord;
 }
@@ -113,7 +113,7 @@ class Asset {
       const rows = await sql`
         INSERT INTO assets (id, storage_key, storage_backend, filename, title, mime_type, size, width, height, image_format, uploaded_by)
         VALUES (${id}, ${storageKey}, ${storage.kind}, ${file.name.slice(0, 255) || "file"}, ${String(form.get("title") || "").slice(0, 255) || null}, ${mimeType}, ${file.size}, ${image?.width ?? null}, ${image?.height ?? null}, ${image?.format ?? null}, ${session.userId})
-        RETURNING *,xmin::text AS metadata_version`;
+        RETURNING *,${rowVersion} AS metadata_version`;
       return Response.json(publicAsset(rows[0] as AssetRecord), {
         status: 201,
       });
@@ -140,23 +140,23 @@ class Asset {
     const countRows = await sql<{ total: number | string }[]>`
       SELECT COUNT(*) AS total FROM assets
       WHERE uploaded_by = ${session.userId}
-        AND (${search}::text IS NULL OR strpos(lower(filename),${search})>0 OR strpos(lower(COALESCE(title,'')),${search})>0)
+        AND (CAST(${search} AS TEXT) IS NULL OR ${stringPosition}(lower(filename),${search})>0 OR ${stringPosition}(lower(COALESCE(title,'')),${search})>0)
         AND (
           ${query.type} = 'all'
           OR (${query.type} = 'document' AND (mime_type LIKE 'application/%' OR mime_type LIKE 'text/%'))
           OR (${query.type} = 'other' AND mime_type NOT LIKE 'image/%' AND mime_type NOT LIKE 'video/%' AND mime_type NOT LIKE 'audio/%' AND mime_type NOT LIKE 'application/%' AND mime_type NOT LIKE 'text/%')
-          OR (${typePrefix}::text IS NOT NULL AND mime_type LIKE ${typePrefix})
+          OR (CAST(${typePrefix} AS TEXT) IS NOT NULL AND mime_type LIKE ${typePrefix})
         )
     `;
     const rows = await sql<AssetRecord[]>`
-      SELECT *,xmin::text AS metadata_version FROM assets
+      SELECT *,${rowVersion} AS metadata_version FROM assets
       WHERE uploaded_by = ${session.userId}
-        AND (${search}::text IS NULL OR strpos(lower(filename),${search})>0 OR strpos(lower(COALESCE(title,'')),${search})>0)
+        AND (CAST(${search} AS TEXT) IS NULL OR ${stringPosition}(lower(filename),${search})>0 OR ${stringPosition}(lower(COALESCE(title,'')),${search})>0)
         AND (
           ${query.type} = 'all'
           OR (${query.type} = 'document' AND (mime_type LIKE 'application/%' OR mime_type LIKE 'text/%'))
           OR (${query.type} = 'other' AND mime_type NOT LIKE 'image/%' AND mime_type NOT LIKE 'video/%' AND mime_type NOT LIKE 'audio/%' AND mime_type NOT LIKE 'application/%' AND mime_type NOT LIKE 'text/%')
-          OR (${typePrefix}::text IS NOT NULL AND mime_type LIKE ${typePrefix})
+          OR (CAST(${typePrefix} AS TEXT) IS NOT NULL AND mime_type LIKE ${typePrefix})
         )
       ORDER BY
         CASE WHEN ${query.sortBy} = 'dateCreated' AND ${ascending} THEN date_created END ASC,
@@ -200,10 +200,12 @@ class Asset {
     const input = parseAssetMetadataInput(await readSetupInput(req));
     const result = await accountTransaction(null, async (tx) => {
       const [active] =
-        await tx`SELECT u.id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=${session.id} AND s.user_id=${session.userId} AND s.expires_at>now() AND u.is_active=true FOR SHARE OF s,u`;
+        await tx`SELECT u.id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=${session.id} AND s.user_id=${session.userId} AND s.expires_at>${dbNow} AND u.is_active=true ${shareLock}`;
       if (!active) throw new NotAuthenticatedError();
+      // SQLite RETURNING sees values before AFTER triggers run.
+      const revision = isSQLite ? sql`_version=_version+1,` : sql``;
       const rows =
-        await tx`UPDATE assets SET title=${input.title},filename=${input.filename},date_updated=now() WHERE id=${id} AND uploaded_by=${session.userId} AND xmin::text=${input.version} RETURNING *,xmin::text AS metadata_version`;
+        await tx`UPDATE assets SET ${revision} title=${input.title},filename=${input.filename},date_updated=${dbNow} WHERE id=${id} AND uploaded_by=${session.userId} AND ${rowVersion}=${input.version} RETURNING *,${rowVersion} AS metadata_version`;
       if (!rows.length) {
         const [owned] =
           await tx`SELECT id FROM assets WHERE id=${id} AND uploaded_by=${session.userId}`;

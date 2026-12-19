@@ -31,15 +31,26 @@ L'idea: darti una base full stack Bun pronta all'uso, con il minimo livello di a
   - `preact`
   - `@preact/signals`
   - `preact-iso` (routing client-side)
-- Migrazioni SQL (`migrations/*.sql`) + runner (`migrate.ts`)
+- Migrazioni SQL (`migrations/*.sql`, `migrations/sqlite/*.sql`) + runner (`migrate.ts`)
 - CLI per gestione utenti e manutenzione (`cli/*`)
 
 ## Prerequisiti
 
 - Bun `>= 1.5.0`
-- PostgreSQL
+- SQLite è incluso in Bun. PostgreSQL è opzionale.
 
-## Quickstart
+## Prova locale con SQLite
+
+```bash
+bun install
+bun run dev:sqlite
+```
+
+Apri [http://127.0.0.1:3031](http://127.0.0.1:3031) e crea il primo amministratore. Il comando applica le migrazioni, usa lo storage locale e conserva i dati in `data/bunsai.sqlite` tra i riavvii. Funziona senza Docker, PostgreSQL o file `.env`. Ascolta solo su loopback e disabilita l’invio di email. Puoi creare altri utenti attivi dal pannello di amministrazione.
+
+Queste impostazioni valgono solo per quel comando. Per usare lo stesso database con `dev`, `start`, `seed` e la manutenzione, segui la configurazione qui sotto. Per eseguire i test di integrazione senza servizi esterni usa `bun run test:sqlite`. I test creano e rimuovono database temporanei separati.
+
+## Configurazione del progetto con SQLite o PostgreSQL
 
 1. Installa dipendenze
 
@@ -53,9 +64,18 @@ bun install
 cp .env.example .env
 ```
 
-Imposta almeno:
+Scegli una sola riga `DATABASE_URL` in `.env`. Il file di esempio usa PostgreSQL. Per SQLite sostituisci la riga con
 
-- `DATABASE_URL`
+```dotenv
+DATABASE_URL=sqlite://./data/bunsai.sqlite
+```
+
+I percorsi relativi partono dalla directory di lavoro. Per un percorso assoluto puoi usare `sqlite:///var/lib/bunsai/app.sqlite`. Cambiare URL seleziona un database indipendente e non trasferisce dati. Docker Compose continua a usare il proprio PostgreSQL.
+
+SQLite è adatto a una singola istanza su disco locale con poche scritture simultanee. Per più repliche o molte scritture concorrenti usa PostgreSQL. Proteggi la cartella del database e i file `-wal` e `-shm`. Per i backup a caldo usa uno strumento di backup SQLite. Vedi [l’audit di sicurezza](SECURITY_AUDIT.md).
+
+Configura anche le seguenti variabili.
+
 - `APP_URL`, usato per costruire i link pubblici inviati via email
 - `RATE_LIMIT_SECRET` di almeno 32 caratteri in produzione
 
@@ -65,9 +85,13 @@ Conferma email e reset password richiedono `MAIL_SERVER` e `MAIL_FROM_EMAIL`; po
 
 3. Esegui migrazioni
 
+Il runner legge `migrations/sqlite/*.sql` con SQLite e `migrations/*.sql` con PostgreSQL. Aggiungi le migrazioni del tuo progetto nella directory del motore scelto. Per SQLite lascia la gestione delle transazioni al runner. Per supportare entrambi i motori mantieni i due schemi allineati.
+
 ```bash
 bun run migrate
 ```
+
+Per il codice condiviso importa `sql` da `server/database.ts`. Interpola i valori nei template SQL di Bun. Dentro `sql.begin(async tx => …)` esegui le query con `tx` per mantenerle nella transazione. SQLite serializza le operazioni sulla stessa connessione.
 
 4. (Opzionale) Seed utenti demo
 
@@ -96,11 +120,11 @@ Dopo le migrazioni, apri l’app nel browser. Se non è mai stato creato un ammi
 
 Imposta `APP_URL` all’origine esatta del browser (schema, host e porta). In sviluppo, se `APP_URL` è locale, il setup accetta anche gli alias `localhost`, `127.0.0.1` e `[::1]` con lo stesso schema e porta; Docker Compose rispetta un eventuale `APP_URL` impostato in `.env`. In produzione il setup richiede HTTPS e l’origine esatta. Completa la configurazione prima di rendere raggiungibile una nuova installazione a utenti non fidati: il primo visitatore può scegliere l’amministratore iniziale.
 
-La migrazione `0007_initial_setup.sql` riconosce gli amministratori già presenti, inclusi quelli creati dal seed, e non mostra il form. Dopo il completamento, il setup non si riapre se l’ultimo admin viene cancellato, disattivato o perde il ruolo; un recupero richiede un intervento autorizzato sul database. Cambiare email o username nel form non promuove un utente esistente.
+La migrazione PostgreSQL `0007_initial_setup.sql` riconosce gli amministratori già presenti, inclusi quelli creati dal seed, e non mostra il form. Dopo il completamento, il setup non si riapre se l’ultimo admin viene cancellato, disattivato o perde il ruolo; un recupero richiede un intervento autorizzato sul database. Cambiare email o username nel form non promuove un utente esistente.
 
-`GET /api/setup` restituisce solo `{ required: boolean }`; `POST /api/setup` crea il primo admin una sola volta con controlli di origine, dimensione e rate limit (5 tentativi per IP ogni 15 minuti). Puoi configurare il limite tramite `RATE_LIMIT_SETUP_*` in `.env.example`. Concorrenza tra repliche e richieste simultanee è serializzata da PostgreSQL.
+`GET /api/setup` restituisce solo `{ required: boolean }`; `POST /api/setup` crea il primo admin una sola volta con controlli di origine, dimensione e rate limit (5 tentativi per IP ogni 15 minuti). Puoi configurare il limite tramite `RATE_LIMIT_SETUP_*` in `.env.example`. PostgreSQL blocca la riga di controllo e SQLite acquisisce il blocco di scrittura prima di ricontrollare lo stato.
 
-Per le regressioni reali prepara un database usa e getta `bunsai_setup_tests`, applica le migrazioni, quindi esegui `SETUP_INTEGRATION=1 bun test server/setup.integration.test.ts` con `DATABASE_URL` di quel database. Questi test modificano utenti e stato di installazione e sono esclusi dalla suite standard.
+Per i test con PostgreSQL prepara un database usa e getta `bunsai_setup_tests`, applica le migrazioni, quindi esegui `SETUP_INTEGRATION=1 bun test server/setup.integration.test.ts` con `DATABASE_URL` di quel database. Questi test modificano utenti e stato di installazione e sono esclusi dalla suite standard.
 
 ## Sviluppo con Docker Compose
 
@@ -146,9 +170,7 @@ Se vuoi partire direttamente da un template/repo usando Bun:
 ```bash
 bun create sebastianomorando/bunsai my-bunsai-app
 cd my-bunsai-app
-cp .env.example .env
-bun run migrate
-bun run dev
+bun run dev:sqlite
 ```
 
 Note:
@@ -217,7 +239,7 @@ registerClassRoutes(app, User);
 - La registrazione invia un link di conferma valido 24 ore. Nel database resta solo l’hash del token e gli utenti inattivi non possono accedere.
 - Gli amministratori possono attivare o disattivare utenti dalla dashboard; la disattivazione revoca sessioni e API token.
 - Il reset password invia via email un link monouso valido un'ora. Il token resta nel frammento URL e non viene inviato nella richiesta della pagina; la risposta REST non lo include mai e non rivela se l'indirizzo esiste. Nel database viene conservato solo l'hash SHA-256. Il completamento del reset revoca sessioni e API token esistenti.
-- Login, registrazione, conferma email e le due fasi del reset password hanno rate limit condivisi in PostgreSQL per IP e identificatore. Le chiavi sono pseudonimizzate con HMAC e le risposte limitate includono `Retry-After`.
+- Login, registrazione, conferma email e le due fasi del reset password hanno rate limit condivisi nel database configurato per IP e identificatore. Le chiavi sono pseudonimizzate con HMAC e le risposte limitate includono `Retry-After`.
 - Lista utenti:
   - utente normale: vede solo sé stesso
   - admin: vede tutti gli utenti
@@ -256,7 +278,7 @@ curl -i -b cookie.txt -X POST http://localhost:3030/api/logout
 
 ## API asset
 
-Gli asset sono salvati sotto `data/assets` per impostazione predefinita, mentre i metadata vivono in PostgreSQL. Ogni utente autenticato può elencare e leggere i metadata soltanto dei propri asset; l’URL `/assets/:id` resta pubblico.
+Gli asset sono salvati sotto `data/assets` per impostazione predefinita, mentre i metadati sono nel database configurato. Ogni utente autenticato può elencare e leggere i metadata soltanto dei propri asset; l’URL `/assets/:id` resta pubblico.
 
 Per usare Amazon S3, MinIO, R2 o un servizio compatibile, applica la migrazione `0006_asset_storage.sql` con `bun run migrate` e configura:
 
@@ -349,6 +371,7 @@ bun check
 
 # Suite isolata e parallela; per il debug resta disponibile test:serial
 bun run test
+bun run test:sqlite
 bun run test:changed
 bun run test:serial
 
@@ -382,19 +405,21 @@ Nessun lock-in: il codice è tuo, puoi cambiare naming, convenzioni, sicurezza, 
 - Audit di sicurezza e rischi residui: `SECURITY_AUDIT.md`
 - Istruzioni coding agents: `AGENTS.md`
 
-## Pannello database PostgreSQL
+## Pannello database
 
-Gli amministratori attivi trovano **Database** nel menu (`/database`). La pagina riprende il gestore di `bun-hex-battles`, integrato con Preact, signals e preact-iso. Mostra le tabelle e le viste dello schema `public`, ricerca delle tabelle, struttura delle colonne, chiavi primarie/esterne, valori predefiniti e campi generati. I dati hanno paginazione, ordinamento e filtri per uguaglianza, contenuto testuale e NULL.
+Con SQLite il pannello elenca le tabelle ordinarie di `main`, esclusi i dati privati delle comunicazioni e le tabelle interne. Consente filtri, ordinamento e paginazione. Puoi modificare `users.username` e `assets.title` con controllo della revisione. Nel pannello le tabelle personalizzate SQLite sono in sola lettura. Le API della tua applicazione possono scriverle normalmente.
 
-Le tabelle applicative aggiunte al progetto supportano inserimento, modifica ed eliminazione, anche con chiavi primarie composte. L'editor distingue valore vuoto, NULL e valore predefinito; JSON, numeri grandi e date mantengono la rappresentazione PostgreSQL senza conversioni JavaScript che perderebbero precisione. Per JSON usa testo JSON valido, per array la sintassi PostgreSQL. I campi generati sono gestiti dal database. Prima dell'eliminazione compare una conferma; i vincoli e le eventuali eliminazioni a cascata restano quelli del database. Un record cambiato nel frattempo restituisce un conflitto: aggiorna e ripeti la modifica.
+Gli amministratori attivi trovano **Database** nel menu (`/database`). La pagina riprende il gestore di `bun-hex-battles`, integrato con Preact, signals e preact-iso. Con PostgreSQL mostra le tabelle e le viste dello schema `public`, ricerca delle tabelle, struttura delle colonne, chiavi primarie/esterne, valori predefiniti e campi generati. I dati hanno paginazione, ordinamento e filtri per uguaglianza, contenuto testuale e NULL.
 
-Le tabelle senza chiave primaria consentono solo lettura e inserimento; le viste, incluse quelle materializzate, sono in sola lettura. `users` permette soltanto la modifica di `username`, `assets` soltanto di `title`. Per le altre operazioni usa le pagine/API dedicate, che gestiscono password, sessioni e file. `sessions`, `password_resets`, `rate_limits`, `app_setup` e `migrations` sono in sola lettura. Password, token, segreti e identificativi di sessione non vengono restituiti, filtrati né modificati.
+Su PostgreSQL le tabelle applicative aggiunte al progetto supportano inserimento, modifica ed eliminazione, anche con chiavi primarie composte. L'editor distingue valore vuoto, NULL e valore predefinito; JSON, numeri grandi e date mantengono la rappresentazione PostgreSQL senza conversioni JavaScript che perderebbero precisione. Per JSON usa testo JSON valido, per array la sintassi PostgreSQL. I campi generati sono gestiti dal database. Prima dell'eliminazione compare una conferma; i vincoli e le eventuali eliminazioni a cascata restano quelli del database. Un record cambiato nel frattempo restituisce un conflitto: aggiorna e ripeti la modifica.
 
-Il pannello usa la connessione PostgreSQL del progetto: non richiede nuove dipendenze o migrazioni, né accetta connessioni arbitrarie o query SQL libere. Le API `/api/database/tables` e `/api/database/tables/:table[/rows]` verificano a ogni richiesta sessione, ruolo e attivazione. Le scritture richiedono l'origine consentita da `APP_URL`, come il setup iniziale.
+Su PostgreSQL le tabelle senza chiave primaria consentono solo lettura e inserimento; le viste, incluse quelle materializzate, sono in sola lettura. `users` permette soltanto la modifica di `username`, `assets` soltanto di `title`. Per le altre operazioni usa le pagine/API dedicate, che gestiscono password, sessioni e file. `sessions`, `password_resets`, `rate_limits`, `app_setup` e `migrations` sono in sola lettura. Password, token, segreti e identificativi di sessione non vengono restituiti, filtrati né modificati.
 
-Limiti: 500 tabelle, 128 colonne, fino a 50 record per pagina (ridotti per tabelle larghe), 2000 pagine e circa un milione di caratteri per pagina. Ogni valore ha un massimo di 4096 caratteri; quelli più lunghi sono troncati e non modificabili dall'editor. I payload di scrittura sono limitati a 8 KiB. I limiti condivisi sono 120 letture e 30 scritture al minuto per IP; ogni query ha timeout di 3 secondi, attesa lock di 1 secondo e al massimo 4 operazioni database simultanee per processo.
+Il pannello usa la connessione del progetto e rifiuta connessioni arbitrarie e query SQL libere. Le API `/api/database/tables` e `/api/database/tables/:table[/rows]` verificano a ogni richiesta sessione, ruolo e attivazione. Le scritture richiedono l'origine consentita da `APP_URL`, come il setup iniziale.
 
-Verifica di integrazione: su un database **temporaneo** chiamato `bunsai_database_tests`, applica le migrazioni ed esegui `DATABASE_ADMIN_INTEGRATION=1 bun test server/databaseAdmin.integration.test.ts`. Usa un database vuoto: i test creano utenti, sessioni, tabelle e viste di prova. I test unitari di sicurezza fanno parte della suite standard.
+Limiti: 500 tabelle, 128 colonne, fino a 50 record per pagina (ridotti per tabelle larghe), 2000 pagine e circa un milione di caratteri per pagina. Ogni valore ha un massimo di 4096 caratteri; quelli più lunghi sono troncati e non modificabili dall'editor. I payload di scrittura sono limitati a 8 KiB. I limiti condivisi sono 120 letture e 30 scritture al minuto per IP, con al massimo 4 operazioni per processo. Per PostgreSQL il timeout è di 3 secondi per la query e 1 secondo per il lock. SQLite attende un lock fino a 2 secondi, senza un timeout sulla durata della query.
+
+Per verificare il pannello su PostgreSQL, su un database **temporaneo** chiamato `bunsai_database_tests`, applica le migrazioni ed esegui `DATABASE_ADMIN_INTEGRATION=1 bun test server/databaseAdmin.integration.test.ts`. Usa un database vuoto: i test creano utenti, sessioni, tabelle e viste di prova. I test unitari di sicurezza fanno parte della suite standard.
 
 ## Ritaglio della foto profilo
 
@@ -408,7 +433,7 @@ Dalla pagina **Utenti**, gli amministratori attivi possono creare account con us
 
 Applicare `bun run migrate` per la migration `0008_user_management.sql` (Compose la esegue al riavvio del servizio Bun). Configurare `APP_URL` con l'URL raggiungibile dai destinatari e le variabili `MAIL_*`; in locale le email arrivano su Mailpit, `http://127.0.0.1:8025`. Il reset scade dopo un'ora. Gli invii sono limitati a 20/ora per IP e 3/ora per destinatario.
 
-I test di integrazione richiedono un database **temporaneo** chiamato `bunsai_user_admin_tests`, tutte le migration applicate e Mailpit su SMTP `127.0.0.1:1025` / API `127.0.0.1:8025`. Eseguire `USER_ADMIN_INTEGRATION=1 DATABASE_URL=postgres://…/bunsai_user_admin_tests bun test server/userAdmin.integration.test.ts --timeout 30000`. Il test cancella i dati di questo database; non usare il database applicativo.
+I test di integrazione con PostgreSQL richiedono un database **temporaneo** chiamato `bunsai_user_admin_tests`, tutte le migration applicate e Mailpit su SMTP `127.0.0.1:1025` / API `127.0.0.1:8025`. Eseguire `USER_ADMIN_INTEGRATION=1 DATABASE_URL=postgres://…/bunsai_user_admin_tests bun test server/userAdmin.integration.test.ts --timeout 30000`. Il test cancella i dati di questo database; non usare il database applicativo.
 
 ## Notifiche, chat interna e comunicazioni admin
 

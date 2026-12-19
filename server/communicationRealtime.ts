@@ -1,10 +1,9 @@
-import { sql } from "bun";
+import { dbNow, sql, uuidSet } from "./database";
 import type { Bundana } from "../lib/Bundana";
 import Session from "../entities/Session";
 import { validateSetupOrigin } from "./setup";
 import { enforceRequestRateLimit } from "./rateLimit";
 import { errorToResponse, NotAuthenticatedError } from "./errors";
-import { uuidArray } from "./communicationValidation";
 type Identity = { userId: string; sessionId: string };
 const sockets = new Set<Bun.ServerWebSocket<Identity>>();
 let guard: ReturnType<typeof setInterval> | null = null;
@@ -45,7 +44,7 @@ export function configureCommunicationRealtime(app: Bundana<unknown>) {
           try {
             const ids = [...sockets].map((s) => s.data.sessionId);
             const rows =
-              await sql`SELECT s.id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=ANY(${uuidArray(ids)}::uuid[]) AND s.expires_at>now() AND u.is_active=true`;
+              await sql`SELECT s.id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id IN (${uuidSet(ids)}) AND s.expires_at>${dbNow} AND u.is_active=true`;
             const valid = new Set(
               rows.map((r: { id: string }) => String(r.id)),
             );
