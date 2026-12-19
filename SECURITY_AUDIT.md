@@ -6,9 +6,12 @@ Questo documento riassume l’audit statico del repository e gli interventi appl
 
 ## Interventi completati
 
-### Adozione di Bun 1.4
+### Adozione di Bun 1.5
 
-- La versione minima, il package manager dichiarato, `@types/bun` e l’immagine Docker Compose sono allineati a Bun 1.4.5.
+- La versione minima, il package manager dichiarato, `@types/bun` e l’immagine Docker Compose sono allineati a Bun 1.5.0.
+- Con [Bun 1.5](https://bun.sh/blog/bun-v1.5) il server usa la modalità di produzione per impostazione predefinita. Il deployment deve comunque impostare `NODE_ENV=production` per attivare i controlli applicativi su segreti, origini e HTTPS.
+- La modifica del profilo rifiuta con HTTP 422 le password di tipo diverso da stringa prima di scrivere nel database. Le asserzioni asincrone per la validazione dei percorsi della cache e la propagazione degli errori di manutenzione usano `await`.
+- Per le immagini servite inline, il tipo MIME deriva dal formato rilevato da `Bun.Image`. Per gli altri file il tipo dichiarato nel multipart è un metadato fornito dal client. Se manca, è malformato o supera 255 caratteri, viene usato `application/octet-stream`. Questi file restano allegati con `nosniff`.
 - Le route usano direttamente `Bun.Serve.Routes` e `Bun.Serve.DirectoryRouteOptions`; i path letterali propagano i parametri tipizzati agli handler.
 - Le trasformazioni usano il tipo pubblico `Bun.Image` senza accessi tramite `any`, mantenendo `maxPixels`, limiti sulle dimensioni e validazione delle opzioni.
 - La suite predefinita usa processi paralleli isolati; resta disponibile una modalità seriale per il debug.

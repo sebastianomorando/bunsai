@@ -17,6 +17,7 @@ import {
   ValidationError,
 } from "../server/errors";
 import {
+  assetMimeType,
   parseAssetListQuery,
   parseAssetMetadataInput,
 } from "../server/assetManagement";
@@ -68,15 +69,6 @@ function publicAsset(row: AssetRecord) {
   };
 }
 
-function imageMime(format: string | undefined) {
-  if (format === "jpeg" || format === "jpg") return "image/jpeg";
-  if (format === "png") return "image/png";
-  if (format === "webp") return "image/webp";
-  if (format === "gif") return "image/gif";
-  if (format === "bmp") return "image/bmp";
-  return null;
-}
-
 async function findAsset(id: string) {
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))
     throw new NotFoundError("Asset non trovato");
@@ -115,8 +107,7 @@ class Asset {
     const image = await inspectImage(bytes);
     const id = Bun.randomUUIDv7();
     const storageKey = Bun.randomUUIDv7();
-    const mimeType =
-      imageMime(image?.format) ?? (file.type || "application/octet-stream");
+    const mimeType = assetMimeType(image?.format, file.type);
     await storage.write(storageKey, bytes, mimeType);
     try {
       const rows = await sql`

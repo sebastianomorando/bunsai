@@ -362,6 +362,12 @@ class User {
   @Args(Body(), Req())
   static async updateProfile(input: UpdateProfileInput, req: Bun.BunRequest): Promise<User> {
     if (!input || typeof input !== "object") throw new ValidationError("Dati profilo non validi");
+    if (
+      (input.newPassword !== undefined && typeof input.newPassword !== "string") ||
+      (input.currentPassword !== undefined && typeof input.currentPassword !== "string")
+    ) {
+      throw new ValidationError("Formato password non valido");
+    }
     const session = await Session.getFromRequest(req);
     if (!session) throw new NotAuthenticatedError("Sessione non trovata");
     const user = await User.getById(session.userId);

@@ -1,4 +1,18 @@
+import { MIMEType } from "node:util";
 import { ValidationError } from "./errors";
+
+export function assetMimeType(format: Bun.Image.Format | undefined, reported: string): string {
+  // Bun 1.5 takes File.type from the multipart header. Only decoded images are served inline.
+  if (format) return `image/${format}`;
+  const fallback = "application/octet-stream";
+  if (!reported || reported.length > 255) return fallback;
+  try {
+    return new MIMEType(reported).essence;
+  } catch {
+    return fallback;
+  }
+}
+
 export const ASSET_TYPES = [
   "all",
   "image",

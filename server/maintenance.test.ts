@@ -56,7 +56,7 @@ describe("maintenance", () => {
 
   it("propaga gli errori per permettere al runner di segnalarli", async () => {
     const failure = new Error("database non disponibile");
-    expect(
+    await expect(
       runMaintenance(
         new Date(),
         async () => {

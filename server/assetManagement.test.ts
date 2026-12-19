@@ -1,9 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import {
+  assetMimeType,
   parseAssetListQuery,
   parseAssetMetadataInput,
 } from "./assetManagement";
 describe("asset library validation", () => {
+  test("prefers decoded image formats and bounds multipart MIME metadata", () => {
+    expect(assetMimeType("png", "text/html")).toBe("image/png");
+    expect(assetMimeType("avif", "text/html")).toBe("image/avif");
+    expect(assetMimeType(undefined, "text/plain;charset=utf-8")).toBe("text/plain");
+    for (const type of ["", "invalid", "text/plain\r\nX-Test: value", "text/" + "a".repeat(251)]) {
+      expect(assetMimeType(undefined, type)).toBe("application/octet-stream");
+    }
+  });
   test("bounds pagination and whitelists filters and sorting", () => {
     const query = (value: string) =>
       parseAssetListQuery(new URL("https://example.test/api/assets?" + value));

@@ -36,7 +36,7 @@ The idea is to give you a full-stack Bun baseline that is ready to run, with the
 
 ## Prerequisites
 
-- Bun `>= 1.4.5`
+- Bun `>= 1.5.0`
 - PostgreSQL
 
 ## Quickstart
@@ -82,11 +82,13 @@ The seed restores known demo credentials on every run. Never execute it in produ
 - Admin: `admin` / `admin123!`
 - Demo user: `user001` / `user123!`
 
-5. Start the app
+5. Start the development server
 
 ```bash
-bun run start
+bun run dev
 ```
+
+The development script uses `--watch` to enable reloading. With [Bun 1.5](https://bun.sh/blog/bun-v1.5), `bun run start` serves the production bundle by default. Set `NODE_ENV=production` when deploying to enable the application's production checks too.
 
 ## First administrator setup
 
@@ -144,7 +146,7 @@ bun create sebastianomorando/bunsai my-bunsai-app
 cd my-bunsai-app
 cp .env.example .env
 bun run migrate
-bun run start
+bun run dev
 ```
 
 ## Structure (high-level)
@@ -350,9 +352,13 @@ bun run seed
 
 The server does not start this job automatically, preventing multiple replicas from registering competing copies. Installation uses the operating system scheduler and is idempotent for the current user. The scheduled process must receive `DATABASE_URL` from its own environment; system schedulers do not necessarily inherit variables from the web service.
 
-## Bun 1.4 checks and diagnostics
+## Bun 1.5 checks and diagnostics
 
 ```bash
+# Check with the project's TypeScript version and Bun's built-in checker
+bun run typecheck
+bun check
+
 # Isolated parallel suite; test:serial remains available for debugging
 bun run test
 bun run test:changed

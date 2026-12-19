@@ -4,7 +4,7 @@
   "description": "Thin full-stack Bun starter: backend, frontend (Preact), auth, migrations and CLI.",
   "module": "index.ts",
   "type": "module",
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/sebastianomorando/bunsai.git"
@@ -26,7 +26,7 @@
     "auth"
   ],
   "engines": {
-    "bun": ">=1.4.5"
+    "bun": ">=1.5.0"
   },
   "license": "MIT",
   "scripts": {
@@ -55,7 +55,7 @@
     "start": "bun run dev"
   },
   "devDependencies": {
-    "@types/bun": "1.4.5"
+    "@types/bun": "1.5.0"
   },
   "peerDependencies": {
     "typescript": "^7.0.2"

@@ -28,7 +28,7 @@ describe("asset transformations", () => {
 
   test("rejects asset ids that could escape the cache directory", async () => {
     const options = parseAssetTransform(new URL("http://localhost/assets/id?width=1"))!;
-    expect(transformAsset("/tmp/source.png", "../outside", options)).rejects.toThrow("Asset id non valido");
+    await expect(transformAsset("/tmp/source.png", "../outside", options)).rejects.toThrow("Asset id non valido");
   });
 
   test("transforms and caches an image with Bun.Image", async () => {

@@ -555,6 +555,23 @@ describe.skipIf(!enabled)("PostgreSQL user management and Mailpit", () => {
       await sql`DELETE FROM users WHERE id=${first.id} OR id=${second.id}`;
     }
   });
+  test("invalid password types fail before any profile changes", async () => {
+    const target = await fixture();
+    for (const fields of [
+      { currentPassword: password, newPassword: { length: 10 } },
+      { currentPassword: [password], newPassword: "Replacement123!" },
+    ]) {
+      const response = await request(
+        "/api/profile",
+        "PATCH",
+        { username: "changed-" + target.id, ...fields },
+        target.cookie,
+      );
+      expect(response.status).toBe(422);
+    }
+    const [row] = await sql`SELECT username FROM users WHERE id=${target.id}`;
+    expect(row.username).toBe(target.id);
+  });
   test("in-flight profile edits cannot resurrect revoked credentials or disabled accounts", async () => {
     for (const disable of [false, true]) {
       const target = await fixture("admin");

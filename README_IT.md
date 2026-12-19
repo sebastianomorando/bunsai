@@ -36,7 +36,7 @@ L'idea: darti una base full stack Bun pronta all'uso, con il minimo livello di a
 
 ## Prerequisiti
 
-- Bun `>= 1.4.5`
+- Bun `>= 1.5.0`
 - PostgreSQL
 
 ## Quickstart
@@ -82,11 +82,13 @@ Il seed ripristina credenziali demo note a ogni esecuzione. Non eseguirlo mai in
 - Admin: `admin` / `admin123!`
 - Utente demo: `user001` / `user123!`
 
-5. Avvia app
+5. Avvia il server di sviluppo
 
 ```bash
-bun run start
+bun run dev
 ```
+
+Lo script di sviluppo usa `--watch` per il ricaricamento automatico. Con [Bun 1.5](https://bun.sh/blog/bun-v1.5), `bun run start` serve per impostazione predefinita il bundle di produzione. In fase di deploy imposta `NODE_ENV=production` per attivare anche i controlli di produzione dell’applicazione.
 
 ## Configurazione del primo amministratore
 
@@ -146,7 +148,7 @@ bun create sebastianomorando/bunsai my-bunsai-app
 cd my-bunsai-app
 cp .env.example .env
 bun run migrate
-bun run start
+bun run dev
 ```
 
 Note:
@@ -338,9 +340,13 @@ bun run seed
 
 Il job non viene avviato automaticamente dal server: in questo modo più repliche non registrano copie concorrenti. L’installazione usa il task scheduler del sistema operativo ed è idempotente per l’utente corrente. Il processo schedulato deve ricevere `DATABASE_URL` dal proprio ambiente; i cron di sistema non ereditano necessariamente le variabili del servizio web.
 
-## Verifica e diagnostica Bun 1.4
+## Verifica e diagnostica Bun 1.5
 
 ```bash
+# Controlla i tipi con TypeScript del progetto e con il compilatore integrato di Bun
+bun run typecheck
+bun check
+
 # Suite isolata e parallela; per il debug resta disponibile test:serial
 bun run test
 bun run test:changed
