@@ -1,0 +1,392 @@
+<!doctype html>
+<!-- Bunsai Pages -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#fffdf4">
+  <title>Getting started · Bunsai Docs</title>
+  <meta name="description" content="Run Bunsai locally, create the first administrator and explore the application, from HTTP routes to the Preact client.">
+  <meta property="og:title" content="Getting started · Bunsai Docs">
+  <meta property="og:description" content="Run Bunsai locally, create the first administrator and explore the application, from HTTP routes to the Preact client.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://sebastianomorando.github.io/bunsai/docs/">
+  <meta property="og:image" content="https://sebastianomorando.github.io/bunsai/assets/cover-en.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://sebastianomorando.github.io/bunsai/docs/">
+  <link rel="alternate" hreflang="en" href="../docs/">
+  <link rel="alternate" hreflang="it" href="../it/docs/">
+  <link rel="alternate" hreflang="x-default" href="../docs/">
+  <link rel="icon" type="image/png" href="../assets/bunsai.png">
+  <link rel="license" href="../assets/license.txt">
+  <link rel="preload" href="../assets/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script type="module" src="../assets/client.js"></script>
+</head>
+<body><div id="home" data-doc=""><a class="skip" href="#main">Skip to content</a><header><div class="wrap head"><a class="brand" href="../"><img alt class="pixel" width="46" height="43" src="../assets/bunsai.png"/>Bunsai</a><nav id="links" class><a href="../#features">Features</a><a href="../#start">Quick start</a><a href="../docs/" aria-current="location">Docs</a><a href="../#faq">FAQ</a></nav><div class="actions"><a class="language" href="../it/docs/" aria-label="Italiano" title="Italiano" hreflang="it"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0ZM2.5 12h19M12 2.5q-8 9.5 0 19 8-9.5 0-19Z"></path></svg>IT</a><a class="git" href="https://github.com/sebastianomorando/bunsai" aria-label="GitHub"><img alt src="../assets/github.svg" width="21" height="21"/><span>GitHub</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"></path></svg></a><button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="links"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"></path></svg></button></div></div></header><div class="reader"><aside class="guides"><button aria-controls="guides" aria-expanded="false">Documentation<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"></path></svg></button><div id="guides" class><input type="search" value aria-label="Find a guide" placeholder="Find a guide" maxlength="100"/><div><strong>Project</strong><a href="../docs/" aria-current="page">Getting started</a><a href="../docs/agents/">Coding agents</a><a href="../docs/security/">Security audit</a><a href="../docs/publishing/">GitHub Pages</a></div><div><strong>Application</strong><a href="../docs/decorators/">Route decorators</a><a href="../docs/errors/">HTTP errors</a><a href="../docs/assets/">Media library</a><a href="../docs/communications/">Chat and notifications</a></div><div><strong>Bundana</strong><a href="../docs/bundana/">HTTP API</a><a href="../docs/context/">Design decisions</a><a href="../docs/bundana-agents/">Library guidelines</a><a href="../docs/basic-auth/">Basic authentication</a><a href="../docs/tasks/">Library backlog</a></div></div></aside><aside class="contents"><button aria-controls="contents" aria-expanded="false">On this page<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"></path></svg></button><div id="contents" class><strong>On this page</strong><div lang="en"><a href="#working-with-coding-agents" class>Working with coding agents</a><a href="#philosophy" class>Philosophy</a><a href="#what-the-project-includes" class>What the project includes</a><a href="#prerequisites" class>Prerequisites</a><a href="#try-it-locally-with-sqlite" class>Try it locally with SQLite</a><a href="#configure-a-project-with-sqlite-or-postgresql" class>Configure a project with SQLite or PostgreSQL</a><a href="#first-administrator-setup" class>First administrator setup</a><a href="#local-development-with-docker-compose" class>Local development with Docker Compose</a><a href="#project-website" class>Project website</a><a href="#bootstrap-with-bun-create-optional" class>Bootstrap with bun create (optional)</a><a href="#structure-high-level" class>Structure (high-level)</a><a href="#routing-two-modes" class>Routing: two modes</a><a href="#auth-authorization-current-state" class>Auth &amp; authorization (current state)</a><a href="#practical-api-demo" class>Practical API demo</a><a href="#asset-api" class>Asset API</a><a href="#frontend" class>Frontend</a><a href="#cli" class>CLI</a><a href="#bun-15-checks-and-diagnostics" class>Bun 1.5 checks and diagnostics</a><a href="#technical-goal" class>Technical goal</a><a href="#documentation" class>Documentation</a><a href="#database-manager" class>Database manager</a><a href="#profile-picture-cropping" class>Profile picture cropping</a></div></div></aside><main id="main"><div class="breadcrumb"><a href="../docs/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v14q-4-3-10-1V5q6-2 10 1 4-3 10-1v14q-6-2-10 1"></path></svg>Documentation</a> / Project</div><h1>Getting started</h1><p class="abstract">Run Bunsai locally, create the first administrator and explore the application, from HTTP routes to the Preact client.</p><div class="source"><a href="https://github.com/sebastianomorando/bunsai/blob/main/README.md">README.md<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"></path></svg></a><span>English</span></div><article class="prose" id="doc-body" lang="en"><p><strong>Bunsai is a full-stack Bun starter for humans and coding agents.</strong> Clone the repository to build a TypeScript app with Preact, authentication and an admin panel. Try it locally with SQLite or connect it to PostgreSQL.</p>
+<h2 id="working-with-coding-agents">Working with coding agents</h2>
+<ol>
+<li><strong>Read the project conventions.</strong> <a href="../docs/agents/">AGENTS.md</a> specifies Preact, Signals, preact-iso and shared API helpers. If you’re changing the HTTP layer, <a href="../docs/context/">lib/CONTEXT.md</a> explains design decisions such as the order in which middleware runs.</li>
+<li><strong>Test the behavior.</strong> <code>bun run test:decorators</code> checks route permissions and serialization. <code>bun run test:sqlite</code> uses temporary databases to test cases such as two administrators trying to demote each other at the same time. One must remain active.</li>
+<li><strong>Review security before finishing.</strong> <code>AGENTS.md</code> requires agents to review every new or changed feature in proportion to its impact, add regression tests for new security controls and run <code>bun audit</code> when <code>package.json</code> or <code>bun.lock</code> changes. Record remaining risks in <a href="../docs/security/">SECURITY_AUDIT.md</a> or the relevant guide. The repository has no automatic hook that enforces this review.</li>
+</ol>
+<h2 id="philosophy">Philosophy</h2>
+<ul>
+<li>Clone &gt; install: fork/clone the project and customize it.</li>
+<li>Thin layer: <code>Bundana</code> is a lightweight layer over <code>Bun.serve()</code>.</li>
+<li>Essential full stack: backend, frontend, auth example, DB migrations, CLI.</li>
+<li>Type-safe by default: everything is TypeScript with strict settings.</li>
+<li>Two routing styles: classic express-style routing <strong>or</strong> decorators on classes/entities.</li>
+</ul>
+<h2 id="what-the-project-includes">What the project includes</h2>
+<ul>
+<li>Bun HTTP backend (<code>lib/Bundana.ts</code> + <code>server/*</code>)</li>
+<li>Express-style routing (<code>app.get/post/put/...</code>) and decorator-based routing</li>
+<li>Advanced decorator system:
+<ul>
+<li>argument binding (<code>@Args</code>, <code>Param</code>, <code>Body</code>, <code>Query</code>, ...)</li>
+<li>auth/ownership/roles (<code>@RequireAuth</code>, <code>@RequireOwner</code>, <code>@RequireRole</code>)</li>
+<li>shared rate limiting (<code>@RateLimit</code>)</li>
+<li>serialization (<code>@Serialize</code>)</li>
+<li>typed HTTP error mapping</li>
+</ul>
+</li>
+<li>Example auth with cookie-based sessions</li>
+<li>Frontend with:
+<ul>
+<li><code>preact</code></li>
+<li><code>@preact/signals</code></li>
+<li><code>preact-iso</code> (client-side routing)</li>
+</ul>
+</li>
+<li>SQL migrations (<code>migrations/*.sql</code>, <code>migrations/sqlite/*.sql</code>) + runner (<code>migrate.ts</code>)</li>
+<li>Utility CLIs for users and maintenance (<code>cli/*</code>)</li>
+</ul>
+<h2 id="prerequisites">Prerequisites</h2>
+<ul>
+<li>Bun <code>&gt;= 1.5.0</code></li>
+<li>Bun includes SQLite. PostgreSQL is optional.</li>
+</ul>
+<h2 id="try-it-locally-with-sqlite">Try it locally with SQLite</h2>
+<pre><code class="language-bash">bun install
+bun run dev:sqlite
+</code></pre>
+<p>Open <a href="http://127.0.0.1:3031/">http://127.0.0.1:3031</a> and create your first administrator. The command applies migrations, uses local file storage and keeps your database in <code>data/bunsai.sqlite</code> across restarts. It works without Docker, PostgreSQL or an <code>.env</code> file. It listens on loopback only and disables outbound email. You can create additional active users from the admin panel.</p>
+<p>These settings apply only to this command. To use the same file with <code>dev</code>, <code>start</code>, <code>seed</code> and maintenance, configure the project below. Run <code>bun run test:sqlite</code> for integration tests without external services. The tests create and remove their own temporary databases.</p>
+<h2 id="configure-a-project-with-sqlite-or-postgresql">Configure a project with SQLite or PostgreSQL</h2>
+<ol>
+<li>Install dependencies</li>
+</ol>
+<pre><code class="language-bash">bun install
+</code></pre>
+<ol start="2">
+<li>Configure env</li>
+</ol>
+<pre><code class="language-bash">cp .env.example .env
+</code></pre>
+<p>Keep a single <code>DATABASE_URL</code> line in <code>.env</code>. The example uses PostgreSQL. For SQLite replace it with</p>
+<pre><code class="language-dotenv">DATABASE_URL=sqlite://./data/bunsai.sqlite
+</code></pre>
+<p>Relative paths start at the working directory. An absolute path looks like <code>sqlite:///var/lib/bunsai/app.sqlite</code>. Switching URLs selects a separate database and does not transfer existing data. Docker Compose continues to use its own PostgreSQL service.</p>
+<p>SQLite fits a single instance on local disk with modest write traffic. Choose PostgreSQL for multiple replicas or frequent concurrent writes. Protect the database directory, including the <code>-wal</code> and <code>-shm</code> files. Use a SQLite backup tool for live backups. See the <a href="../docs/security/">security audit</a>.</p>
+<p>Also configure these variables.</p>
+<ul>
+<li><code>APP_URL</code>, used to build public email links</li>
+<li><code>RATE_LIMIT_SECRET</code> with at least 32 characters in production</li>
+</ul>
+<p><code>PORT</code> is optional: the application defaults to <code>3000</code>, while <code>.env.example</code> explicitly selects <code>3030</code>. The HTTP examples below follow <code>.env.example</code>.</p>
+<p>Email confirmation and password reset require <code>MAIL_SERVER</code> and <code>MAIL_FROM_EMAIL</code>; port, TLS mode, credentials, and sender name are configurable as shown in <code>.env.example</code>. <code>MAIL_USERNAME</code> and <code>MAIL_PASSWORD</code> are needed only when the SMTP server requires authentication. Behind Caddy, set <code>APP_URL</code> to the public <code>https://</code> origin: session cookies will then receive the <code>Secure</code> attribute even if Caddy talks to Bun over HTTP.</p>
+<ol start="3">
+<li>Run migrations</li>
+</ol>
+<p>The runner reads <code>migrations/sqlite/*.sql</code> for SQLite and <code>migrations/*.sql</code> for PostgreSQL. Add migrations for your chosen engine in its directory. The runner manages SQLite transactions. Keep both schemas in sync if your app supports both databases.</p>
+<pre><code class="language-bash">bun run migrate
+</code></pre>
+<p>Import <code>sql</code> from <code>server/database.ts</code> in shared application code. Bind values using Bun SQL templates. Inside <code>sql.begin(async tx =&gt; …)</code>, run queries through <code>tx</code> to keep them in the transaction. SQLite serializes work on the same connection.</p>
+<ol start="4">
+<li>(Optional) Seed demo users</li>
+</ol>
+<pre><code class="language-bash">bun run seed
+</code></pre>
+<p>This creates 50 users total (49 regular + 1 admin) and can be re-run safely.</p>
+<p>The seed restores known demo credentials on every run. Never execute it in production or in an environment exposed to untrusted users.</p>
+<ul>
+<li>Admin: <code>admin</code> / <code>admin123!</code></li>
+<li>Demo user: <code>user001</code> / <code>user123!</code></li>
+</ul>
+<ol start="5">
+<li>Start the development server</li>
+</ol>
+<pre><code class="language-bash">bun run dev
+</code></pre>
+<p>The development script uses <code>--watch</code> to enable reloading. With <a href="https://bun.sh/blog/bun-v1.5">Bun 1.5</a>, <code>bun run start</code> serves the production bundle by default. Set <code>NODE_ENV=production</code> when deploying to enable the application's production checks too.</p>
+<h2 id="first-administrator-setup">First administrator setup</h2>
+<p>After applying migrations, open the app in your browser. If an administrator has never been created, the app redirects to <code>/setup</code>. Enter an email address, username and a password with 12 to 128 characters. The account receives the <code>admin</code> role and is immediately active, without sending email; continue by signing in on the login page.</p>
+<p>Set <code>APP_URL</code> to the exact browser origin (scheme, host and port). In development, a local <code>APP_URL</code> also allows the <code>localhost</code>, <code>127.0.0.1</code> and <code>[::1]</code> aliases with the same scheme and port; Docker Compose respects an explicit <code>APP_URL</code> in <code>.env</code>. Production requires HTTPS and the exact origin. Complete setup before exposing a fresh installation to untrusted visitors: the first visitor can choose its initial administrator.</p>
+<p>PostgreSQL migration <code>0007_initial_setup.sql</code> recognizes existing administrators, including seeded accounts, and skips the form. Setup never reopens after completion if the last admin is deleted, disabled or demoted; recovery requires authorized database access. Existing users are never promoted through this form.</p>
+<p><code>GET /api/setup</code> returns only <code>{ required: boolean }</code>; <code>POST /api/setup</code> creates the initial admin once, with origin checks, bounded inputs and a shared rate limit of 5 attempts per IP every 15 minutes. Configure <code>RATE_LIMIT_SETUP_*</code> through <code>.env.example</code>. PostgreSQL locks the setup row and SQLite acquires its write lock before rechecking setup state.</p>
+<p>For PostgreSQL tests, prepare a disposable database named <code>bunsai_setup_tests</code>, apply migrations, then run <code>SETUP_INTEGRATION=1 bun test server/setup.integration.test.ts</code> with its <code>DATABASE_URL</code>. These tests modify users and installation state and are skipped by the standard suite.</p>
+<h2 id="local-development-with-docker-compose">Local development with Docker Compose</h2>
+<p>With Docker and Compose v2.24 or newer, start Bun, PostgreSQL, Mailpit and MinIO:</p>
+<pre><code class="language-bash">docker compose up -d
+docker compose logs -f bun
+</code></pre>
+<p>The <code>.env</code> file is optional. If present, its settings are passed to Bun; Compose overrides database, SMTP and S3 settings with local container addresses. Bun installs locked dependencies, runs migrations after PostgreSQL is ready, then starts <code>dev</code> with automatic reload. Source files are mounted read-only, while dependencies and data use separate Docker volumes. Demo users are not seeded automatically.</p>
+<table>
+<thead>
+<tr><th>Service</th><th>Address from the host</th></tr>
+</thead>
+<tbody>
+<tr><td>Bun app</td><td>http://localhost:3030</td></tr>
+<tr><td>PostgreSQL</td><td><code>localhost:5432</code>, database <code>database</code>, user <code>postgres</code>, password <code>password</code></td></tr>
+<tr><td>Mailpit email UI</td><td>http://localhost:8025</td></tr>
+<tr><td>Mailpit SMTP</td><td><code>localhost:1025</code>, without authentication or TLS</td></tr>
+<tr><td>MinIO S3 API</td><td>http://localhost:9000</td></tr>
+<tr><td>MinIO console</td><td>http://localhost:9001</td></tr>
+</tbody>
+</table>
+<p>MinIO uses local credentials <code>bunsai</code> / <code>bunsai-local-password</code>. Create the private <code>bunsai</code> bucket once using the bundled client:</p>
+<pre><code class="language-bash">docker compose exec minio sh -ec 'mc alias set local http://localhost:9000 &quot;$MINIO_ROOT_USER&quot; &quot;$MINIO_ROOT_PASSWORD&quot; &amp;&amp; mc mb --ignore-existing local/bunsai'
+</code></pre>
+<p>If you set <code>S3_BUCKET</code>, replace <code>bunsai</code> in the command with that name. Bun receives <code>S3_ENDPOINT=http://minio:9000</code>, <code>S3_REGION=us-east-1</code>, <code>S3_BUCKET</code>, <code>S3_ACCESS_KEY_ID</code> and <code>S3_SECRET_ACCESS_KEY</code>. Set <code>ASSET_STORAGE=s3</code> in <code>.env</code> and recreate Bun with <code>docker compose up -d bun</code> to store new assets in MinIO. Host-side tests should use <code>http://localhost:9000</code>. Downloads are served through the app, so browsers do not need access to the internal <code>minio</code> hostname.</p>
+<p>Override ports and credentials using the commented variables in <code>.env.example</code>; <code>PORT</code> controls the host app port. Use a URL-safe PostgreSQL password because Compose embeds it in <code>DATABASE_URL</code>. PostgreSQL credentials are initialized when its volume is first created; changing <code>.env</code> does not update an existing database.</p>
+<pre><code class="language-bash">docker compose exec bun bun run seed # optional local demo data only
+docker compose down                 # preserves data
+</code></pre>
+<p><code>docker compose down -v</code> permanently deletes all project volumes. This stack is for local tests, with loopback-only ports, HTTP and known development credentials. MinIO Community is no longer maintained; keep the pinned release confined to test data (see <code>SECURITY_AUDIT.md</code>).</p>
+<h2 id="project-website">Project website</h2>
+<p>Run <code>bun run site:dev</code> to preview the static site and its Markdown documentation. English is the default language. All guides are available in English. The Italian edition keeps the original English text for the Bundana guides.</p>
+<table>
+<thead>
+<tr><th>Language</th><th>Homepage</th><th>Documentation</th></tr>
+</thead>
+<tbody>
+<tr><td>English</td><td><a href="http://127.0.0.1:4173/bunsai/">127.0.0.1:4173/bunsai/</a></td><td><a href="http://127.0.0.1:4173/bunsai/docs/">Getting started</a></td></tr>
+<tr><td>Italiano</td><td><a href="http://127.0.0.1:4173/bunsai/it/">127.0.0.1:4173/bunsai/it/</a></td><td><a href="http://127.0.0.1:4173/bunsai/it/docs/">Per iniziare</a></td></tr>
+</tbody>
+</table>
+<p>The website builds independently of the app. See the <a href="../docs/publishing/">GitHub Pages guide</a> for deployment to the <code>gh-pages</code> branch.</p>
+<h2 id="bootstrap-with-bun-create-optional">Bootstrap with <code>bun create</code> (optional)</h2>
+<pre><code class="language-bash">bun create sebastianomorando/bunsai my-bunsai-app
+cd my-bunsai-app
+bun run dev:sqlite
+</code></pre>
+<h2 id="structure-high-level">Structure (high-level)</h2>
+<pre><code class="language-txt">client/        # Preact frontend + signals + preact-iso
+entities/      # Domain/models (User, Session, Asset) with business logic
+server/        # Server app, decorators, error handling
+lib/           # Bundana (thin HTTP layer over Bun)
+migrations/    # SQL migrations
+cli/           # User administration and maintenance commands
+data/          # Local asset and transformed-image cache storage
+index.ts       # Application entry point
+migrate.ts     # Migration runner
+seed.ts        # Demo data seeder (50 users incl. admin)
+</code></pre>
+<h2 id="routing-two-modes">Routing: two modes</h2>
+<h3 id="1-express-style-bundana">1) Express-style (Bundana)</h3>
+<pre><code class="language-ts">import app from &quot;./server/app&quot;;
+
+app.get(&quot;/health&quot;, () =&gt; Response.json({ ok: true }));
+app.post(&quot;/echo&quot;, async (req) =&gt; Response.json(await req.json()));
+
+// Serve ./public through Bun's native directory route.
+// The route must end with /*.
+app.static(&quot;/static/*&quot;, { dir: &quot;./public&quot; });
+</code></pre>
+<h3 id="2-decorators-on-class-methods">2) Decorators on class methods</h3>
+<p>In <code>entities/User.ts</code>, the <code>GET /api/users/:id</code> route uses <code>@RequireAuth</code>, <code>@RequireOwner</code> and <code>@Serialize</code>. The <a href="../docs/decorators/">decorator guide</a> includes a complete example that also applies a request limit. Register the decorated methods in <code>index.ts</code> as shown here.</p>
+<pre><code class="language-ts">registerClassRoutes(app, User);
+</code></pre>
+<h2 id="auth-authorization-current-state">Auth &amp; authorization (current state)</h2>
+<ul>
+<li>Login/logout via cookie session (<code>session_id</code>)</li>
+<li><code>@RequireAuth()</code> -&gt; blocks unauthenticated requests (<code>401</code>)</li>
+<li><code>@RequireOwner(...)</code> -&gt; owner-only access (<code>403</code>)</li>
+<li><code>@RequireRole(&quot;admin&quot;)</code> -&gt; admin-only access (<code>403</code>)</li>
+<li>Admin bypass: by default, users with <code>role = &quot;admin&quot;</code> bypass owner checks</li>
+<li>Registration sends a 24-hour email confirmation link. Only the token hash is stored and inactive users cannot log in.</li>
+<li>Admins can activate/deactivate users from the dashboard; deactivation revokes sessions and API tokens.</li>
+<li>Password reset sends a one-hour, single-use link by email. The token stays in the URL fragment so it is not sent in the page request; the REST response never includes it and does not reveal whether the address exists. Only the SHA-256 token hash is stored. Completing a reset revokes existing sessions and API tokens.</li>
+<li>Login, registration, email confirmation, and both password-reset phases use shared database rate limits by IP and identifier. Keys are pseudonymized with HMAC and limited responses include <code>Retry-After</code>.</li>
+<li>User listing:
+<ul>
+<li>normal user: sees only themselves</li>
+<li>admin: sees all users</li>
+</ul>
+</li>
+</ul>
+<h2 id="practical-api-demo">Practical API demo</h2>
+<p>Example flow with cookie jar:</p>
+<pre><code class="language-bash"># Register
+curl -i -X POST http://localhost:3030/api/register \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;username&quot;:&quot;alice&quot;,&quot;email&quot;:&quot;alice@example.com&quot;,&quot;password&quot;:&quot;secret123&quot;}'
+
+# Open the confirmation link received by email before logging in
+
+# Login (save cookie)
+curl -i -c cookie.txt -X POST http://localhost:3030/api/login \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;username&quot;:&quot;alice&quot;,&quot;password&quot;:&quot;secret123&quot;}'
+
+# Users list (authenticated, paginated + sortable)
+curl -i -b cookie.txt &quot;http://localhost:3030/api/users?page=1&amp;limit=10&amp;sortBy=date_created&amp;sortDir=desc&quot;
+
+# User detail
+curl -i -b cookie.txt http://localhost:3030/api/users/&lt;user-id&gt;
+
+# Logout
+curl -i -b cookie.txt -X POST http://localhost:3030/api/logout
+</code></pre>
+<p><code>GET /api/users</code> supports pagination and ordering:</p>
+<ul>
+<li><code>page</code>, <code>limit</code> (default <code>1</code>/<code>10</code>, max <code>100</code>)</li>
+<li><code>sortBy</code>: <code>date_created</code>, <code>username</code>, <code>email</code>, <code>role</code>, <code>is_active</code></li>
+<li><code>sortDir</code>: <code>asc</code>, <code>desc</code></li>
+</ul>
+<h2 id="asset-api">Asset API</h2>
+<p>Assets are stored outside the database (under <code>data/assets</code> by default), while metadata lives in the configured database. Each authenticated user can list and read metadata only for their own assets; the asset URL itself is public.</p>
+<p>To use AWS S3, MinIO, R2 or a compatible provider, apply <code>0006_asset_storage.sql</code> with <code>bun run migrate</code> and configure:</p>
+<pre><code class="language-dotenv">ASSET_STORAGE=s3
+S3_BUCKET=bunsai
+S3_REGION=us-east-1
+S3_ACCESS_KEY_ID=your-access-key
+S3_SECRET_ACCESS_KEY=your-secret-key
+# Omit the endpoint for AWS; for MinIO outside Docker:
+S3_ENDPOINT=http://localhost:9000
+S3_VIRTUAL_HOSTED_STYLE=false
+</code></pre>
+<p>Storage uses <a href="https://bun.sh/docs/runtime/s3">Bun.S3Client</a> without additional SDKs. Temporary credentials use <code>S3_SESSION_TOKEN</code>; matching <code>AWS_*</code> fallbacks are supported. Set <code>S3_VIRTUAL_HOSTED_STYLE=true</code> for endpoints with the bucket in the hostname. Explicit production endpoints require HTTPS. Create the bucket beforehand and keep it private; uploads do not set public ACLs. Use scoped <code>GetObject</code>, <code>PutObject</code>, <code>DeleteObject</code> and required multipart permissions for a dedicated bucket.</p>
+<p><code>ASSET_STORAGE</code> selects the backend for new uploads. Each row retains <code>storage_backend</code>; existing rows default to <code>local</code>, and switching modes does not transfer files. Keep local files and S3 configuration available while their rows exist. All S3 assets use the configured bucket; changing that bucket requires transferring objects with their UUID keys intact.</p>
+<p>S3 originals are downloaded through the app with size and concurrency limits and served at <code>/assets/:id</code>. <code>MAX_ASSET_BYTES</code> defaults to 25 MiB and supports values up to 100 MiB; S3 downloads also enforce this limit. S3 uploads and original downloads have shared per-IP rate limits of 10 and 60 requests per minute respectively, configurable through <code>RATE_LIMIT_S3_ASSET_*</code> in <code>.env.example</code>. Transformed variants stay in the local cache, and cache hits do not contact S3. Provider failures return a safe <code>503 ASSET_STORAGE_UNAVAILABLE</code> without falling back to local storage. Deletion removes storage before the database row, preserving a retryable record when storage fails.</p>
+<p>Compose builds MinIO and <code>mc</code> from pinned official releases in <code>docker/minio/Dockerfile</code>, as the prebuilt image is no longer accessible. The first start needs network access and a few minutes to compile; application files and <code>.env</code> are excluded from the build context.</p>
+<p>To run real API regressions, prepare a <strong>disposable</strong> database named <code>bunsai_asset_tests</code>, apply migrations, and configure a private test bucket. Set <code>ASSETS_DIR</code> and <code>ASSET_CACHE_DIR</code> to separate temporary directories, then run <code>ASSET_INTEGRATION=1 bun test server/assets.integration.test.ts</code>. The standard suite skips these tests, which create users and objects and verify owner isolation.</p>
+<pre><code class="language-bash"># Upload
+curl -b cookie.txt -F 'file=@photo.jpg' -F 'title=Hero' \
+  http://localhost:3030/api/assets
+
+# Original
+curl http://localhost:3030/assets/&lt;asset-id&gt; -o photo.jpg
+
+# On-demand transform (generated once, then served from the disk cache)
+curl 'http://localhost:3030/assets/&lt;asset-id&gt;?width=800&amp;height=600&amp;fit=inside&amp;format=webp&amp;quality=80' \
+  -o photo.webp
+
+# Built-in preset
+curl 'http://localhost:3030/assets/&lt;asset-id&gt;?key=system-medium-contain' -o thumbnail
+</code></pre>
+<p>Supported query parameters are <code>width</code>, <code>height</code>, <code>quality</code>, <code>format</code> (<code>auto</code>, <code>jpg</code>, <code>png</code>, <code>webp</code>), <code>fit</code> (<code>inside</code>, <code>contain</code>, <code>fill</code>), <code>withoutEnlargement</code>, <code>rotate</code>, <code>flip</code>, <code>flop</code>, <code>brightness</code>, and <code>saturation</code>. Geometry is intentionally limited to Bun's native <code>fill</code> and <code>inside</code> modes; true crop/letterbox modes are not emulated with another image library.</p>
+<p>Only cache misses consume the image-transform rate limit. Cached variants use LRU eviction with a 512 MiB global quota, at most 10,000 cache files, at most 20 variants per asset, and at most two concurrent transformations per process. The maintenance job removes expired rate-limit records and variants beyond quota.</p>
+<p>Optional environment variables include <code>ASSETS_DIR</code>, <code>ASSET_CACHE_DIR</code>, <code>MAX_ASSET_BYTES</code>, <code>MAX_IMAGE_PIXELS</code>, <code>MAX_TRANSFORM_DIMENSION</code>, <code>RATE_LIMIT_IMAGE_TRANSFORM_MAX</code>, <code>MAX_ASSET_CACHE_BYTES</code>, <code>MAX_ASSET_CACHE_FILES</code>, <code>MAX_ASSET_CACHE_VARIANTS_PER_ASSET</code>, and <code>MAX_CONCURRENT_IMAGE_TRANSFORMS</code>; see <code>.env.example</code> for the complete list.</p>
+<p>Behind Caddy, <code>X-Forwarded-For</code> is accepted only when it contains one valid IP and the peer address is listed in <code>TRUSTED_PROXY_IPS</code>; the default permits same-host Caddy. <code>RATE_LIMIT_SECRET</code> is required in production and must be shared by every application replica.</p>
+<p>If another proxy or CDN sits in front of Caddy, configure Caddy's global <code>trusted_proxies</code> and <code>trusted_proxies_strict</code> options, normalize the upstream header with <code>header_up X-Forwarded-For {client_ip}</code>, and add only the address from which Caddy reaches Bunsai to <code>TRUSTED_PROXY_IPS</code>. Without normalization, Bunsai safely groups the chain under the Caddy peer address.</p>
+<h2 id="frontend">Frontend</h2>
+<p>Frontend lives in <code>client/</code> and is already configured for:</p>
+<ul>
+<li>Preact (<code>jsxImportSource: &quot;preact&quot;</code> in <code>tsconfig</code>)</li>
+<li>state with signals</li>
+<li>routing with <code>preact-iso</code></li>
+</ul>
+<p>Included pages:</p>
+<ul>
+<li><code>/</code></li>
+<li><code>/register</code></li>
+<li><code>/forgot-password</code></li>
+<li><code>/reset-password</code></li>
+<li><code>/confirm-email</code></li>
+<li><code>/login</code></li>
+<li><code>/users</code></li>
+<li><code>/users/:id</code></li>
+<li><code>/assets</code></li>
+<li><code>/profile</code></li>
+</ul>
+<h2 id="cli">CLI</h2>
+<p>Available commands:</p>
+<pre><code class="language-bash"># Create user
+bun run cli/user.ts create &lt;username&gt; [password] [email]
+
+# Reset password (username or email)
+bun run cli/user.ts reset-password &lt;username|email&gt;
+
+# Activate a user (username or email)
+bun run cli/user.ts activate &lt;username|email&gt;
+
+# Run expired session and token cleanup once
+bun run maintenance
+
+# Install/remove the OS-level Bun.cron job (default schedule: @hourly)
+bun run maintenance:install
+bun run maintenance:install -- &quot;0 3 * * *&quot;
+bun run maintenance:remove
+
+# Seed demo users (49 user + 1 admin)
+bun run seed
+</code></pre>
+<p><code>create</code> uses the regular registration flow: it requires the mail configuration and creates an inactive user who must confirm their email. Use <code>activate</code> when an administrator needs to activate the account directly.</p>
+<p>The server does not start this job automatically, preventing multiple replicas from registering competing copies. Installation uses the operating system scheduler and is idempotent for the current user. The scheduled process must receive <code>DATABASE_URL</code> from its own environment; system schedulers do not necessarily inherit variables from the web service.</p>
+<h2 id="bun-15-checks-and-diagnostics">Bun 1.5 checks and diagnostics</h2>
+<pre><code class="language-bash"># Check with the project's TypeScript version and Bun's built-in checker
+bun run typecheck
+bun check
+
+# Isolated parallel suite; test:serial remains available for debugging
+bun run test
+bun run test:sqlite
+bun run test:changed
+bun run test:serial
+
+# Dependencies and licenses
+bun run audit
+bun run deps:check
+bun run licenses
+
+# Markdown profiles for terminal or automated analysis
+bun --cpu-prof-md index.ts
+bun --heap-prof-md index.ts
+
+# Inspect a bundle without changing the application's runtime path
+bun build ./client/index.html --outdir ./dist --target browser --metafile-md=./dist/metafile.md
+</code></pre>
+<h2 id="technical-goal">Technical goal</h2>
+<p>Bunsai is intended to stay:</p>
+<ul>
+<li>readable</li>
+<li>modifiable</li>
+<li>pragmatic</li>
+</ul>
+<p>No lock-in: the code is yours, and you can change naming, conventions, security rules, domain logic, UI, and workflow for your actual product.</p>
+<h2 id="documentation">Documentation</h2>
+<ul>
+<li><a href="../docs/agents/">Coding agent instructions</a> and <a href="../docs/security/">security audit and residual risks</a></li>
+<li><a href="../docs/decorators/">Route decorators</a> and <a href="../docs/errors/">HTTP error handling</a></li>
+<li><a href="../docs/communications/">Notifications, internal chat and admin communications</a></li>
+<li><a href="../docs/assets/">Media library adapted from Fabulab CMS</a></li>
+<li><a href="../docs/bundana/">Bundana HTTP API</a>, <a href="../docs/context/">design decisions</a> and <a href="../docs/basic-auth/">HTTP Basic authentication</a></li>
+<li><a href="../docs/bundana-agents/">Agent instructions for Bundana</a> and <a href="../docs/tasks/">Bundana backlog</a></li>
+<li><a href="../docs/publishing/">Publishing the site on GitHub Pages</a></li>
+</ul>
+<h2 id="database-manager">Database manager</h2>
+<p>With SQLite the manager lists ordinary <code>main</code> tables, excluding internal tables and private communications. It supports filtering, sorting and pagination. Updates to <code>users.username</code> and <code>assets.title</code> check the row revision. Custom SQLite tables are read-only in this panel. Your application APIs can write to them normally.</p>
+<p>Active administrators get a <strong>Database</strong> menu item (<code>/database</code>). Adapted from <code>bun-hex-battles</code> to Preact, signals and preact-iso, the manager lists PostgreSQL <code>public</code> tables and views with table search, column structure, primary/foreign keys, defaults and generated fields. Data supports pagination, sorting and equality, substring and NULL filters.</p>
+<p>On PostgreSQL, application tables support inserts, updates and deletes, including composite primary keys. The editor distinguishes empty strings, NULL and database defaults; JSON, large numbers and dates retain their PostgreSQL text representation without lossy JavaScript conversions. Enter valid JSON text for JSON fields and PostgreSQL syntax for arrays. Generated values remain database-managed. Deletes require confirmation and retain database cascade semantics. Concurrent changes return a conflict rather than overwriting another update.</p>
+<p>On PostgreSQL, tables without primary keys allow browsing and insertion only; views and materialized views are read-only. <code>users</code> allows only <code>username</code> updates and <code>assets</code> only <code>title</code> updates. Use dedicated pages/APIs for other account and file operations. <code>sessions</code>, <code>password_resets</code>, <code>rate_limits</code>, <code>app_setup</code> and <code>migrations</code> are read-only. Passwords, tokens, secrets and session IDs cannot be read, filtered or edited.</p>
+<p>The manager uses the project's configured database connection. It does not accept arbitrary connections or raw SQL. Every <code>/api/database/tables</code> and <code>/api/database/tables/:table[/rows]</code> request verifies the current session, administrator role and activation. Writes require an origin allowed by <code>APP_URL</code>, as with initial setup.</p>
+<p>Limits: 500 tables, 128 columns, up to 50 rows per page (reduced for wide tables), 2000 pages and about one million characters per page. Cell values are limited to 4096 characters; longer values are truncated and cannot be edited. Write payloads are limited to 8 KiB. Shared rate limits allow 120 reads and 30 writes per minute per IP. Each process allows up to 4 simultaneous operations. PostgreSQL has a 3-second query timeout and a 1-second lock timeout. SQLite waits up to 2 seconds for a lock and has no query timeout.</p>
+<p>To test the manager on PostgreSQL, apply migrations to an empty <strong>disposable</strong> database named <code>bunsai_database_tests</code>, then run <code>DATABASE_ADMIN_INTEGRATION=1 bun test server/databaseAdmin.integration.test.ts</code>. Tests create fixture users, sessions, tables and views. Security unit tests run in the standard suite.</p>
+<h2 id="profile-picture-cropping">Profile picture cropping</h2>
+<p>Profile pictures can be cropped before uploading: choose a file, drag it within the circular preview, adjust zoom and confirm. <strong>Adjust selected picture</strong> also crops an existing owned asset. The result is a new 512×512 PNG; existing originals are retained. Click <strong>Save profile</strong> to apply it. Supported formats are JPEG, PNG, WebP, GIF and BMP, up to 20 MiB and 40 megapixels; GIFs become static images.</p>
+<h3 id="user-management-and-invitations">User management and invitations</h3>
+<p>Active administrators can use <strong>Users → Create user</strong> to set username, email, initial password (12–128 characters), role and status. User details include editing, sending a password reset email, and session inspection (IP, browser, creation/expiry, current session), with individual or bulk revocation. Email, role or status changes revoke existing sessions and outstanding resets. Administrators cannot disable or demote themselves; at least one active administrator must remain. Concurrent edits require refreshing the record.</p>
+<p><strong>Users → Invitations</strong> provides paginated history, email invitations in English/Italian, resend and revocation. Personal links expire after 7 days; resending invalidates the previous link. Recipients choose username/password at <code>/accept-invitation</code>; email and role come from the invitation and accounts are immediately active. Passwords are never emailed. Existing accounts cannot be promoted through invitations, and the inviting administrator must remain active with the admin role.</p>
+<p>Apply <code>bun run migrate</code> for <code>0008_user_management.sql</code> (Compose applies it on Bun service restart). Configure reachable <code>APP_URL</code> and <code>MAIL_*</code>; local mail is captured by Mailpit at <code>http://127.0.0.1:8025</code>. Password reset links expire after one hour. Email delivery is limited to 20/hour per IP and 3/hour per recipient.</p>
+<p>PostgreSQL integration tests require the disposable <code>bunsai_user_admin_tests</code> database, all migrations, and local Mailpit SMTP <code>127.0.0.1:1025</code> / API <code>127.0.0.1:8025</code>: <code>USER_ADMIN_INTEGRATION=1 DATABASE_URL=postgres://…/bunsai_user_admin_tests bun test server/userAdmin.integration.test.ts --timeout 30000</code>. The tests clear this database; never use the application database.</p>
+<h3 id="notifications-internal-chat-and-admin-communications">Notifications, internal chat and admin communications</h3>
+<p>Signed-in active users get a notification bell and <strong>Chat</strong> for private direct/group conversations. Application feedback uses dismissible toasts. Active administrators get <strong>Communications</strong> to send custom notifications, emails or both to all active users, selected users or saved recipient groups, with a preview and delivery history. Chat content is accessible only to participants, including when the current user is an administrator; communication tables are excluded from the generic database manager.</p>
+<p>Apply <code>0009_communications.sql</code> with <code>bun run migrate</code> or <code>docker compose restart bun</code>. The persistent email queue uses existing <code>MAIL_*</code> settings; local deliveries appear in Mailpit. See <a href="../docs/communications/">COMMUNICATIONS.md</a> for delivery/retry semantics, realtime, limits, retention and integration tests. Adapted from Fabulab CMS through the GitHub plugin.</p>
+</article><div class="pager"><a href="../docs/agents/" rel="next"><small>Next</small>Coding agents</a></div></main></div><footer><div class="wrap"><a class="brand" href="../"><img alt class="pixel" width="46" height="43" src="../assets/bunsai.png"/>Bunsai</a><span>A project by <a href="https://github.com/sebastianomorando">Sebastiano Morando</a></span><a href="../docs/">Documentation</a><a href="https://github.com/sebastianomorando/bunsai/blob/main/LICENSE">MIT license</a><a class="top" href="#home" aria-label="Back to top"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"></path></svg></a></div></footer></div></body>
+</html>

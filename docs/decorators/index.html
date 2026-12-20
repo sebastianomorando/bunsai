@@ -1,0 +1,108 @@
+<!doctype html>
+<!-- Bunsai Pages -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#fffdf4">
+  <title>Route decorators · Bunsai Docs</title>
+  <meta name="description" content="Bind route parameters and opt in to authentication, owner or role checks, rate limits and response serialization. Administrators bypass owner checks by default.">
+  <meta property="og:title" content="Route decorators · Bunsai Docs">
+  <meta property="og:description" content="Bind route parameters and opt in to authentication, owner or role checks, rate limits and response serialization. Administrators bypass owner checks by default.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://sebastianomorando.github.io/bunsai/docs/decorators/">
+  <meta property="og:image" content="https://sebastianomorando.github.io/bunsai/assets/cover-en.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://sebastianomorando.github.io/bunsai/docs/decorators/">
+  <link rel="alternate" hreflang="en" href="../../docs/decorators/">
+  <link rel="alternate" hreflang="it" href="../../it/docs/decorators/">
+  <link rel="alternate" hreflang="x-default" href="../../docs/decorators/">
+  <link rel="icon" type="image/png" href="../../assets/bunsai.png">
+  <link rel="license" href="../../assets/license.txt">
+  <link rel="preload" href="../../assets/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script type="module" src="../../assets/client.js"></script>
+</head>
+<body><div id="home" data-doc="decorators"><a class="skip" href="#main">Skip to content</a><header><div class="wrap head"><a class="brand" href="../../"><img alt class="pixel" width="46" height="43" src="../../assets/bunsai.png"/>Bunsai</a><nav id="links" class><a href="../../#features">Features</a><a href="../../#start">Quick start</a><a href="../../docs/" aria-current="location">Docs</a><a href="../../#faq">FAQ</a></nav><div class="actions"><a class="language" href="../../it/docs/decorators/" aria-label="Italiano" title="Italiano" hreflang="it"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0ZM2.5 12h19M12 2.5q-8 9.5 0 19 8-9.5 0-19Z"></path></svg>IT</a><a class="git" href="https://github.com/sebastianomorando/bunsai" aria-label="GitHub"><img alt src="../../assets/github.svg" width="21" height="21"/><span>GitHub</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"></path></svg></a><button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="links"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"></path></svg></button></div></div></header><div class="reader"><aside class="guides"><button aria-controls="guides" aria-expanded="false">Documentation<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"></path></svg></button><div id="guides" class><input type="search" value aria-label="Find a guide" placeholder="Find a guide" maxlength="100"/><div><strong>Project</strong><a href="../../docs/">Getting started</a><a href="../../docs/agents/">Coding agents</a><a href="../../docs/security/">Security audit</a><a href="../../docs/publishing/">GitHub Pages</a></div><div><strong>Application</strong><a href="../../docs/decorators/" aria-current="page">Route decorators</a><a href="../../docs/errors/">HTTP errors</a><a href="../../docs/assets/">Media library</a><a href="../../docs/communications/">Chat and notifications</a></div><div><strong>Bundana</strong><a href="../../docs/bundana/">HTTP API</a><a href="../../docs/context/">Design decisions</a><a href="../../docs/bundana-agents/">Library guidelines</a><a href="../../docs/basic-auth/">Basic authentication</a><a href="../../docs/tasks/">Library backlog</a></div></div></aside><aside class="contents"><button aria-controls="contents" aria-expanded="false">On this page<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"></path></svg></button><div id="contents" class><strong>On this page</strong><div lang="en"><a href="#registration-and-execution" class>Registration and execution</a><a href="#arguments-with-args" class>Arguments with @Args</a><a href="#sessions-roles-and-ownership" class>Sessions, roles and ownership</a><a href="#request-limits-with-ratelimit" class>Request limits with @RateLimit</a><a href="#public-fields-with-serialize" class>Public fields with @Serialize</a><a href="#complete-example" class>Complete example</a><a href="#registration-without-decorators" class>Registration without decorators</a><a href="#errors-and-tests" class>Errors and tests</a></div></div></aside><main id="main"><div class="breadcrumb"><a href="../../docs/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v14q-4-3-10-1V5q6-2 10 1 4-3 10-1v14q-6-2-10 1"></path></svg>Documentation</a> / Application</div><h1>Route decorators</h1><p class="abstract">Bind route parameters and opt in to authentication, owner or role checks, rate limits and response serialization. Administrators bypass owner checks by default.</p><div class="source"><a href="https://github.com/sebastianomorando/bunsai/blob/main/site/en/decorators.md">site/en/decorators.md<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"></path></svg></a><a href="../../it/docs/decorators/" hreflang="it">Italian original · server/DECORATORS.md<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg></a></div><article class="prose" id="doc-body" lang="en"><p>The decorators in <code>server/decorators.ts</code> describe how Bundana exposes a class method over HTTP. <code>@Route</code> sets the HTTP method and path. Choose guards, request limits and response fields explicitly for each route.</p>
+<h2 id="registration-and-execution">Registration and execution</h2>
+<p>In <code>index.ts</code>, <code>registerClassRoutes(app, User)</code> registers the routes defined on <code>User</code>. An optional third argument adds a path prefix. Registration skips methods without <code>@Route</code>. For instance methods, the handler creates one instance of the class and reuses it across requests. Keep session-specific data out of that instance.</p>
+<p>Each request goes through these steps in order.</p>
+<ol>
+<li>Bundana runs global middleware followed by route middleware added with <code>@Use(...middlewares)</code>.</li>
+<li>The handler runs guards one at a time, including <code>@RequireAuth</code>, <code>@RequireRole</code>, <code>@RequireOwner</code> and <code>@RateLimit</code>. A custom guard registered with <code>@Guard(...guards)</code> must throw an error to block the request.</li>
+<li>The <code>@Args</code> binders prepare method arguments in parallel. Without binders, the method receives the request and the Bun server.</li>
+<li>The handler calls the method. If the result is already a <code>Response</code>, it returns it directly. Otherwise, it applies the configured <code>@Serialize</code> decorator, if any, and creates the HTTP response.</li>
+</ol>
+<p>You can put <code>@Route</code> above or below the other decorators. <strong>The order of guard decorators matters.</strong> They apply from the bottom up, so the guard closest to the method runs first. Within a single <code>@Guard(a, b)</code>, guards run in argument order.</p>
+<p>Calling a method such as <code>User.getById(id)</code> directly runs only the method. Guards and serialization belong to the registered HTTP handler.</p>
+<h2 id="arguments-with-args">Arguments with <code>@Args</code></h2>
+<table>
+<thead>
+<tr><th>Binder</th><th>Value passed to the method</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Param(&quot;id&quot;)</code></td><td>Path parameter <code>req.params.id</code></td></tr>
+<tr><td><code>Query(&quot;q&quot;)</code></td><td>First value of <code>q</code> in the query string or <code>null</code></td></tr>
+<tr><td><code>Body()</code></td><td>JSON body, read once per request and shared across binders</td></tr>
+<tr><td><code>BodyField(&quot;name&quot;)</code></td><td>Field from the JSON body or <code>undefined</code></td></tr>
+<tr><td><code>Req()</code></td><td>Bun request</td></tr>
+<tr><td><code>Server()</code></td><td>Bun server</td></tr>
+</tbody>
+</table>
+<p>Binders extract values. Check types, formats, sizes and permissions before using client data. TypeScript annotations do not validate input at runtime.</p>
+<h2 id="sessions-roles-and-ownership">Sessions, roles and ownership</h2>
+<ul>
+<li><code>@RequireAuth()</code> requires a session and returns 401 if it is missing. The guard uses <code>req.session</code> when available or calls <code>Session.getFromRequest</code>.</li>
+<li><code>@RequireRole(&quot;admin&quot;)</code> requires a session and checks the current user's role. It accepts multiple roles and returns 403 if none match.</li>
+<li><code>@RequireOwner(&quot;id&quot;)</code> requires a session and compares <code>req.params.id</code> with <code>session.userId</code>. The guard returns 403 if it cannot resolve the owner or the IDs differ. <strong>Administrators bypass the ownership check by default.</strong> Set <code>bypassRoles: []</code> to apply the check to them too.</li>
+</ul>
+<p><code>@RequireOwner()</code> uses the <code>id</code> parameter. When passing a configuration object, specify the source of the ID. The guard checks <code>resolve</code>, <code>param</code>, <code>query</code> and <code>bodyField</code> in order and uses the first option present.</p>
+<p>A path parameter in <code>/users/:id</code> can identify the user. For a resource such as <code>/api/assets/:id</code>, look up the owner on the resource itself. In <code>entities/Asset.ts</code>, the metadata route uses <code>resolve</code> to read <code>uploaded_by</code> from the database and disables the administrator bypass. An ID in the request body or query string alone cannot establish ownership.</p>
+<h2 id="request-limits-with-ratelimit">Request limits with <code>@RateLimit</code></h2>
+<p>Rate limiting is optional. Enable it on each route that needs it by choosing a policy from <code>RATE_LIMIT_POLICIES</code> in <code>server/rateLimit.ts</code>. Routes using the same policy share counters for each key.</p>
+<p>For example, login in <code>entities/User.ts</code> uses <code>@RateLimit(&quot;login&quot;, &quot;username&quot;)</code>. The guard first checks the IP limit. If the JSON field <code>username</code> contains a string that is nonempty after trimming, the guard checks a second limit using the trimmed, lowercase value. Without a second argument, it checks only the IP. Exceeding the limit returns <code>429 RATE_LIMITED</code> with <code>Retry-After</code>.</p>
+<p>Rate limiting also depends on proxy settings and <code>RATE_LIMIT_SECRET</code>. See the <a href="../../docs/security/">security audit</a>.</p>
+<h2 id="public-fields-with-serialize">Public fields with <code>@Serialize</code></h2>
+<p>The serializer receives the method result as <code>unknown</code>, the request and the server. Check the shape of the result and return only the fields the client needs. Without a serializer, the handler converts an object directly to JSON, including any hashes or tokens.</p>
+<p><strong>If the method returns a <code>Response</code>, the handler forwards it without applying <code>@Serialize</code>.</strong> In that case, select the public fields before creating the response.</p>
+<h2 id="complete-example">Complete example</h2>
+<p>This example lets administrators read only their own ID and username. Imports are relative to the project root. Register the class in <code>index.ts</code> before starting the server, reusing existing imports.</p>
+<pre><code class="language-ts">import app from &quot;./server/app&quot;;
+import User from &quot;./entities/User&quot;;
+import {
+  Args, Param, RateLimit, RequireOwner, RequireRole,
+  Route, Serialize, registerClassRoutes,
+} from &quot;./server/decorators&quot;;
+import { NotFoundError } from &quot;./server/errors&quot;;
+
+class AdminProfile {
+  @Route(&quot;GET&quot;, &quot;/api/admin/self/:id&quot;)
+  @RequireRole(&quot;admin&quot;)
+  @RequireOwner({ param: &quot;id&quot;, bypassRoles: [] })
+  @RateLimit(&quot;adminUsersRead&quot;)
+  @Serialize((value) =&gt; {
+    if (!(value instanceof User)) {
+      throw new NotFoundError(&quot;Utente non trovato&quot;);
+    }
+    return { id: value.id, username: value.username };
+  })
+  @Args(Param(&quot;id&quot;))
+  static getSelf(id: string) {
+    return User.getById(id);
+  }
+}
+
+registerClassRoutes(app, AdminProfile);
+</code></pre>
+<p>The IP limit runs first, followed by the ownership and role checks. The method calls <code>User.getById</code> and the serializer selects two fields for the response.</p>
+<h2 id="registration-without-decorators">Registration without decorators</h2>
+<p>Use <code>registerMethodRoutes(app, Klass, bindings, basePath?)</code> to map routes to existing methods. Specify <code>method</code>, <code>path</code> and <code>call</code> for each binding. Supply any <code>middlewares</code>, <code>guards</code>, <code>args</code> and <code>serializer</code> explicitly, even if the method already has decorators. For a class with both static and instance methods, you can set <code>isStatic</code>.</p>
+<h2 id="errors-and-tests">Errors and tests</h2>
+<p>Both registration functions convert handler exceptions as described in the <a href="../../docs/errors/">HTTP error guide</a>. Middleware runs outside the error conversion block.</p>
+<p>Run <code>bun run test:decorators</code> to check registration, guards and serialization. For a new protected route, test a missing session, a different user, an administrator and a valid request. Check which fields the client actually receives.</p>
+</article><div class="pager"><a href="../../docs/publishing/" rel="prev"><small>Previous</small>GitHub Pages</a><a href="../../docs/errors/" rel="next"><small>Next</small>HTTP errors</a></div></main></div><footer><div class="wrap"><a class="brand" href="../../"><img alt class="pixel" width="46" height="43" src="../../assets/bunsai.png"/>Bunsai</a><span>A project by <a href="https://github.com/sebastianomorando">Sebastiano Morando</a></span><a href="../../docs/">Documentation</a><a href="https://github.com/sebastianomorando/bunsai/blob/main/LICENSE">MIT license</a><a class="top" href="#home" aria-label="Back to top"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"></path></svg></a></div></footer></div></body>
+</html>

@@ -1,0 +1,108 @@
+<!doctype html>
+<!-- Bunsai Pages -->
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#fffdf4">
+  <title>Decoratori delle rotte · Bunsai Docs</title>
+  <meta name="description" content="Collega i parametri e applica controlli su autenticazione, proprietà, ruoli, frequenza delle richieste e serializzazione delle risposte.">
+  <meta property="og:title" content="Decoratori delle rotte · Bunsai Docs">
+  <meta property="og:description" content="Collega i parametri e applica controlli su autenticazione, proprietà, ruoli, frequenza delle richieste e serializzazione delle risposte.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://sebastianomorando.github.io/bunsai/it/docs/decorators/">
+  <meta property="og:image" content="https://sebastianomorando.github.io/bunsai/assets/cover-it.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://sebastianomorando.github.io/bunsai/it/docs/decorators/">
+  <link rel="alternate" hreflang="en" href="../../../docs/decorators/">
+  <link rel="alternate" hreflang="it" href="../../../it/docs/decorators/">
+  <link rel="alternate" hreflang="x-default" href="../../../docs/decorators/">
+  <link rel="icon" type="image/png" href="../../../assets/bunsai.png">
+  <link rel="license" href="../../../assets/license.txt">
+  <link rel="preload" href="../../../assets/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../../assets/style.css">
+  <script type="module" src="../../../assets/client.js"></script>
+</head>
+<body><div id="home" data-doc="decorators"><a class="skip" href="#main">Vai al contenuto</a><header><div class="wrap head"><a class="brand" href="../../../it/"><img alt class="pixel" width="46" height="43" src="../../../assets/bunsai.png"/>Bunsai</a><nav id="links" class><a href="../../../it/#features">Funzionalità</a><a href="../../../it/#start">Avvio rapido</a><a href="../../../it/docs/" aria-current="location">Docs</a><a href="../../../it/#faq">FAQ</a></nav><div class="actions"><a class="language" href="../../../docs/decorators/" aria-label="English" title="English" hreflang="en"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0ZM2.5 12h19M12 2.5q-8 9.5 0 19 8-9.5 0-19Z"></path></svg>EN</a><a class="git" href="https://github.com/sebastianomorando/bunsai" aria-label="GitHub"><img alt src="../../../assets/github.svg" width="21" height="21"/><span>GitHub</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"></path></svg></a><button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="links"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"></path></svg></button></div></div></header><div class="reader"><aside class="guides"><button aria-controls="guides" aria-expanded="false">Documentazione<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"></path></svg></button><div id="guides" class><input type="search" value aria-label="Cerca una guida" placeholder="Cerca una guida" maxlength="100"/><div><strong>Progetto</strong><a href="../../../it/docs/">Per iniziare</a><a href="../../../it/docs/agents/">Agenti di sviluppo</a><a href="../../../it/docs/security/">Audit di sicurezza</a><a href="../../../it/docs/publishing/">GitHub Pages</a></div><div><strong>Applicazione</strong><a href="../../../it/docs/decorators/" aria-current="page">Decoratori delle rotte</a><a href="../../../it/docs/errors/">Errori HTTP</a><a href="../../../it/docs/assets/">Libreria media</a><a href="../../../it/docs/communications/">Chat e notifiche</a></div><div><strong>Bundana</strong><a href="../../../it/docs/bundana/">API HTTP</a><a href="../../../it/docs/context/">Scelte progettuali</a><a href="../../../it/docs/bundana-agents/">Regole della libreria</a><a href="../../../it/docs/basic-auth/">Autenticazione Basic</a><a href="../../../it/docs/tasks/">Attività della libreria</a></div></div></aside><aside class="contents"><button aria-controls="contents" aria-expanded="false">In questa pagina<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"></path></svg></button><div id="contents" class><strong>In questa pagina</strong><div lang="it"><a href="#registrazione-ed-esecuzione" class>Registrazione ed esecuzione</a><a href="#argomenti-con-args" class>Argomenti con @Args</a><a href="#sessione-ruolo-e-propriet" class>Sessione, ruolo e proprietà</a><a href="#limiti-di-richiesta-con-ratelimit" class>Limiti di richiesta con @RateLimit</a><a href="#campi-pubblici-con-serialize" class>Campi pubblici con @Serialize</a><a href="#esempio-completo" class>Esempio completo</a><a href="#registrazione-senza-decorator" class>Registrazione senza decorator</a><a href="#errori-e-verifiche" class>Errori e verifiche</a></div></div></aside><main id="main"><div class="breadcrumb"><a href="../../../it/docs/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v14q-4-3-10-1V5q6-2 10 1 4-3 10-1v14q-6-2-10 1"></path></svg>Documentazione</a> / Applicazione</div><h1>Decoratori delle rotte</h1><p class="abstract">Collega i parametri e applica controlli su autenticazione, proprietà, ruoli, frequenza delle richieste e serializzazione delle risposte.</p><div class="source"><a href="https://github.com/sebastianomorando/bunsai/blob/main/server/DECORATORS.md">server/DECORATORS.md<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"></path></svg></a><span>Italiano</span></div><article class="prose" id="doc-body" lang="it"><p>I decorator in <code>server/decorators.ts</code> descrivono come esporre un metodo di classe tramite Bundana. <code>@Route</code> definisce metodo HTTP e percorso. Per ogni route scegli esplicitamente le guardie, i limiti di richiesta e i campi da restituire.</p>
+<h2 id="registrazione-ed-esecuzione">Registrazione ed esecuzione</h2>
+<p>In <code>index.ts</code>, <code>registerClassRoutes(app, User)</code> registra le route definite su <code>User</code>. Il terzo argomento facoltativo aggiunge un prefisso ai percorsi. I metodi privi di <code>@Route</code> vengono ignorati. Per i metodi di istanza viene creata e riutilizzata un'istanza della classe durante la gestione delle richieste. Evita di memorizzarvi dati della singola sessione.</p>
+<p>Durante una richiesta, l'esecuzione segue questo ordine.</p>
+<ol>
+<li>Bundana esegue i middleware globali e quelli della route aggiunti con <code>@Use(...middlewares)</code>.</li>
+<li>L'handler esegue una alla volta le guardie, tra cui <code>@RequireAuth</code>, <code>@RequireRole</code>, <code>@RequireOwner</code> e <code>@RateLimit</code>. Una guardia personalizzata <code>@Guard(...guards)</code> deve sollevare un errore per bloccare la richiesta.</li>
+<li>I binder di <code>@Args</code> preparano gli argomenti in parallelo. In assenza di binder il metodo riceve la richiesta e il server Bun.</li>
+<li>L'handler chiama il metodo, applica l'eventuale <code>@Serialize</code> ai risultati diversi da <code>Response</code> e crea la risposta HTTP.</li>
+</ol>
+<p>Puoi spostare <code>@Route</code> sopra o sotto gli altri decorator. <strong>L'ordine tra più decorator di guardia conta.</strong> Vengono applicati dal basso verso l'alto, quindi la guardia più vicina al metodo viene eseguita per prima. All'interno di un singolo <code>@Guard(a, b)</code> le guardie seguono l'ordine degli argomenti.</p>
+<p>Una chiamata diretta a un metodo come <code>User.getById(id)</code> esegue solo il metodo. Le guardie e la serializzazione appartengono all'handler HTTP registrato.</p>
+<h2 id="argomenti-con-args">Argomenti con <code>@Args</code></h2>
+<table>
+<thead>
+<tr><th>Binder</th><th>Valore passato al metodo</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Param(&quot;id&quot;)</code></td><td>Parametro del percorso <code>req.params.id</code></td></tr>
+<tr><td><code>Query(&quot;q&quot;)</code></td><td>Primo valore di <code>q</code> nella query string o <code>null</code></td></tr>
+<tr><td><code>Body()</code></td><td>Corpo JSON, letto una volta per richiesta e condiviso tra i binder</td></tr>
+<tr><td><code>BodyField(&quot;name&quot;)</code></td><td>Campo del corpo JSON o <code>undefined</code></td></tr>
+<tr><td><code>Req()</code></td><td>Richiesta Bun</td></tr>
+<tr><td><code>Server()</code></td><td>Server Bun</td></tr>
+</tbody>
+</table>
+<p>I binder estraggono i valori. Controlla tipo, formato, dimensioni e permessi prima di usare i dati del client. Un'annotazione TypeScript non convalida l'input a runtime.</p>
+<h2 id="sessione-ruolo-e-propriet">Sessione, ruolo e proprietà</h2>
+<ul>
+<li><code>@RequireAuth()</code> richiede una sessione e restituisce 401 se manca. La guardia usa <code>req.session</code> se già presente oppure chiama <code>Session.getFromRequest</code>.</li>
+<li><code>@RequireRole(&quot;admin&quot;)</code> richiede la sessione e verifica il ruolo dell'utente corrente. Accetta più ruoli e restituisce 403 se nessuno corrisponde.</li>
+<li><code>@RequireOwner(&quot;id&quot;)</code> richiede la sessione e confronta <code>req.params.id</code> con <code>session.userId</code>. Se il proprietario non è risolvibile o non coincide, la guardia restituisce 403. <strong>Per impostazione predefinita gli amministratori saltano il controllo di proprietà.</strong> Usa <code>bypassRoles: []</code> per applicarlo anche a loro.</li>
+</ul>
+<p><code>@RequireOwner()</code> usa il parametro <code>id</code>. Con un oggetto di configurazione indica esplicitamente la fonte dell'identificativo. La prima opzione presente tra <code>resolve</code>, <code>param</code>, <code>query</code> e <code>bodyField</code> ha la precedenza.</p>
+<p>Un parametro di percorso come <code>/users/:id</code> può identificare l'utente. Per una risorsa come <code>/api/assets/:id</code> devi invece ricavare il proprietario dalla risorsa stessa. In <code>entities/Asset.ts</code>, la route dei metadati usa <code>resolve</code> per leggere <code>uploaded_by</code> dal database e disabilita il bypass degli amministratori. Un identificativo inviato nel corpo o nella query, da solo, non dimostra a chi appartiene una risorsa.</p>
+<h2 id="limiti-di-richiesta-con-ratelimit">Limiti di richiesta con <code>@RateLimit</code></h2>
+<p>La limitazione è facoltativa e va attivata sulle singole route. Scegli una politica definita in <code>RATE_LIMIT_POLICIES</code> in <code>server/rateLimit.ts</code>. Le route che usano la stessa politica condividono i contatori per ciascuna chiave.</p>
+<p>Ad esempio, in <code>entities/User.ts</code> il login usa <code>@RateLimit(&quot;login&quot;, &quot;username&quot;)</code>. La guardia verifica prima il limite per indirizzo IP. Se il campo JSON <code>username</code> contiene una stringa non vuota dopo la rimozione degli spazi esterni, verifica un secondo limite sul valore in minuscolo. Senza il secondo argomento verifica solo l'IP. Al superamento della soglia la risposta è <code>429 RATE_LIMITED</code> con <code>Retry-After</code>.</p>
+<p>I limiti dipendono anche dalla configurazione del proxy e di <code>RATE_LIMIT_SECRET</code>. Vedi l'<a href="../../../it/docs/security/">audit di sicurezza</a>.</p>
+<h2 id="campi-pubblici-con-serialize">Campi pubblici con <code>@Serialize</code></h2>
+<p>Il serializzatore riceve il risultato del metodo come <code>unknown</code>, la richiesta e il server. Controlla la forma del risultato e restituisci soltanto i campi necessari. Senza serializzatore, un oggetto viene convertito direttamente in JSON, compresi eventuali hash o token.</p>
+<p><strong>Se il metodo restituisce una <code>Response</code>, l'handler la inoltra senza applicare <code>@Serialize</code>.</strong> In questo caso seleziona i campi pubblici prima di creare la risposta.</p>
+<h2 id="esempio-completo">Esempio completo</h2>
+<p>Questa route di esempio permette a un amministratore di leggere solo il proprio identificativo e nome utente. Gli import sono relativi alla radice del progetto. Puoi registrare la classe in <code>index.ts</code> prima dell'avvio del server, riutilizzando gli import già presenti.</p>
+<pre><code class="language-ts">import app from &quot;./server/app&quot;;
+import User from &quot;./entities/User&quot;;
+import {
+  Args, Param, RateLimit, RequireOwner, RequireRole,
+  Route, Serialize, registerClassRoutes,
+} from &quot;./server/decorators&quot;;
+import { NotFoundError } from &quot;./server/errors&quot;;
+
+class AdminProfile {
+  @Route(&quot;GET&quot;, &quot;/api/admin/self/:id&quot;)
+  @RequireRole(&quot;admin&quot;)
+  @RequireOwner({ param: &quot;id&quot;, bypassRoles: [] })
+  @RateLimit(&quot;adminUsersRead&quot;)
+  @Serialize((value) =&gt; {
+    if (!(value instanceof User)) {
+      throw new NotFoundError(&quot;Utente non trovato&quot;);
+    }
+    return { id: value.id, username: value.username };
+  })
+  @Args(Param(&quot;id&quot;))
+  static getSelf(id: string) {
+    return User.getById(id);
+  }
+}
+
+registerClassRoutes(app, AdminProfile);
+</code></pre>
+<p>La guardia sul limite IP viene eseguita per prima. Seguono il controllo di proprietà e quello sul ruolo. Il metodo usa <code>User.getById</code> e il serializzatore seleziona due campi della risposta.</p>
+<h2 id="registrazione-senza-decorator">Registrazione senza decorator</h2>
+<p><code>registerMethodRoutes(app, Klass, bindings, basePath?)</code> permette di associare route a metodi esistenti. Specifica <code>method</code>, <code>path</code> e <code>call</code> per ciascuna associazione. Le opzioni <code>middlewares</code>, <code>guards</code>, <code>args</code> e <code>serializer</code> vanno fornite esplicitamente, anche se il metodo ha già decorator. Per una classe con metodi statici e di istanza puoi indicare <code>isStatic</code>.</p>
+<h2 id="errori-e-verifiche">Errori e verifiche</h2>
+<p>Entrambe le funzioni di registrazione convertono le eccezioni dell'handler come descritto nella <a href="../../../it/docs/errors/">guida agli errori HTTP</a>. I middleware vengono eseguiti fuori dal blocco di conversione.</p>
+<p>Esegui <code>bun run test:decorators</code> per verificare la registrazione, le guardie e la serializzazione. Per una nuova route protetta, verifica anche il comportamento con una sessione assente, un altro utente, un amministratore e una richiesta valida. Controlla i campi effettivamente restituiti al client.</p>
+</article><div class="pager"><a href="../../../it/docs/publishing/" rel="prev"><small>Precedente</small>GitHub Pages</a><a href="../../../it/docs/errors/" rel="next"><small>Successiva</small>Errori HTTP</a></div></main></div><footer><div class="wrap"><a class="brand" href="../../../it/"><img alt class="pixel" width="46" height="43" src="../../../assets/bunsai.png"/>Bunsai</a><span>Un progetto di <a href="https://github.com/sebastianomorando">Sebastiano Morando</a></span><a href="../../../it/docs/">Documentazione</a><a href="https://github.com/sebastianomorando/bunsai/blob/main/LICENSE">Licenza MIT</a><a class="top" href="#home" aria-label="Torna su"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"></path></svg></a></div></footer></div></body>
+</html>

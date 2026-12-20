@@ -1,0 +1,67 @@
+<!doctype html>
+<!-- Bunsai Pages -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#fffdf4">
+  <title>GitHub Pages · Bunsai Docs</title>
+  <meta name="description" content="Preview with bun run site:dev and check the files in dist/site. The site:publish script pushes the local build to gh-pages. Select the root of that branch in the repository’s Pages settings.">
+  <meta property="og:title" content="GitHub Pages · Bunsai Docs">
+  <meta property="og:description" content="Preview with bun run site:dev and check the files in dist/site. The site:publish script pushes the local build to gh-pages. Select the root of that branch in the repository’s Pages settings.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://sebastianomorando.github.io/bunsai/docs/publishing/">
+  <meta property="og:image" content="https://sebastianomorando.github.io/bunsai/assets/cover-en.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://sebastianomorando.github.io/bunsai/docs/publishing/">
+  <link rel="alternate" hreflang="en" href="../../docs/publishing/">
+  <link rel="alternate" hreflang="it" href="../../it/docs/publishing/">
+  <link rel="alternate" hreflang="x-default" href="../../docs/publishing/">
+  <link rel="icon" type="image/png" href="../../assets/bunsai.png">
+  <link rel="license" href="../../assets/license.txt">
+  <link rel="preload" href="../../assets/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script type="module" src="../../assets/client.js"></script>
+</head>
+<body><div id="home" data-doc="publishing"><a class="skip" href="#main">Skip to content</a><header><div class="wrap head"><a class="brand" href="../../"><img alt class="pixel" width="46" height="43" src="../../assets/bunsai.png"/>Bunsai</a><nav id="links" class><a href="../../#features">Features</a><a href="../../#start">Quick start</a><a href="../../docs/" aria-current="location">Docs</a><a href="../../#faq">FAQ</a></nav><div class="actions"><a class="language" href="../../it/docs/publishing/" aria-label="Italiano" title="Italiano" hreflang="it"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0ZM2.5 12h19M12 2.5q-8 9.5 0 19 8-9.5 0-19Z"></path></svg>IT</a><a class="git" href="https://github.com/sebastianomorando/bunsai" aria-label="GitHub"><img alt src="../../assets/github.svg" width="21" height="21"/><span>GitHub</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"></path></svg></a><button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="links"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"></path></svg></button></div></div></header><div class="reader"><aside class="guides"><button aria-controls="guides" aria-expanded="false">Documentation<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"></path></svg></button><div id="guides" class><input type="search" value aria-label="Find a guide" placeholder="Find a guide" maxlength="100"/><div><strong>Project</strong><a href="../../docs/">Getting started</a><a href="../../docs/agents/">Coding agents</a><a href="../../docs/security/">Security audit</a><a href="../../docs/publishing/" aria-current="page">GitHub Pages</a></div><div><strong>Application</strong><a href="../../docs/decorators/">Route decorators</a><a href="../../docs/errors/">HTTP errors</a><a href="../../docs/assets/">Media library</a><a href="../../docs/communications/">Chat and notifications</a></div><div><strong>Bundana</strong><a href="../../docs/bundana/">HTTP API</a><a href="../../docs/context/">Design decisions</a><a href="../../docs/bundana-agents/">Library guidelines</a><a href="../../docs/basic-auth/">Basic authentication</a><a href="../../docs/tasks/">Library backlog</a></div></div></aside><aside class="contents"><button aria-controls="contents" aria-expanded="false">On this page<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"></path></svg></button><div id="contents" class><strong>On this page</strong><div lang="en"><a href="#local-preview" class>Local preview</a><a href="#first-deployment" class>First deployment</a><a href="#updates" class>Updates</a><a href="#documentation" class>Documentation</a><a href="#editing-the-site" class>Editing the site</a></div></div></aside><main id="main"><div class="breadcrumb"><a href="../../docs/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v14q-4-3-10-1V5q6-2 10 1 4-3 10-1v14q-6-2-10 1"></path></svg>Documentation</a> / Project</div><h1>GitHub Pages</h1><p class="abstract">Preview with bun run site:dev and check the files in dist/site. The site:publish script pushes the local build to gh-pages. Select the root of that branch in the repository’s Pages settings.</p><div class="source"><a href="https://github.com/sebastianomorando/bunsai/blob/main/site/en/publishing.md">site/en/publishing.md<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"></path></svg></a><a href="../../it/docs/publishing/" hreflang="it">Italian original · site/README.md<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg></a></div><article class="prose" id="doc-body" lang="en"><p>GitHub Pages serves the static website and documentation. English is the default language. The Italian version lives under <code>it/</code>. Old links to <code>en/</code> redirect to the English home page. The application, its database and authenticated APIs need a separate Bun server.</p>
+<h2 id="local-preview">Local preview</h2>
+<p>With Git and Bun 1.5 or later installed, run these commands from the repository root.</p>
+<pre><code class="language-sh">bun install --frozen-lockfile
+bun run site:dev
+</code></pre>
+<p>Open the home page in <a href="http://127.0.0.1:4173/bunsai/">English</a> or <a href="http://127.0.0.1:4173/bunsai/it/">Italian</a>. Check the <a href="http://127.0.0.1:4173/bunsai/docs/">English documentation</a> and <a href="http://127.0.0.1:4173/bunsai/it/docs/">Italian documentation</a>. Press Ctrl+C to stop the preview. It runs without a database, Docker or an <code>.env</code> file.</p>
+<p>Use <code>bun run site:build</code> to generate the static files without starting the server. Each build recreates <code>dist/site/</code>. Restart the preview after editing Markdown files. Commit the source files to your development branch.</p>
+<h2 id="first-deployment">First deployment</h2>
+<ol>
+<li>Check that <code>git remote get-url --push origin</code> points to <code>sebastianomorando/bunsai</code>. You need write access, Git authentication and a configured Git identity with a name and email address.</li>
+<li>Run <code>bun run site:publish</code> from the repository root. This rebuilds the site, creates the remote <code>gh-pages</code> branch if necessary and publishes the contents of <code>dist/site/</code>. Your local branch and staging area stay intact. The command uses the files on disk, including uncommitted changes.</li>
+<li>Open <a href="https://github.com/sebastianomorando/bunsai/settings/pages">Settings → Pages</a>. Under <strong>Build and deployment</strong>, set <strong>Source</strong> to <strong>Deploy from a branch</strong>.</li>
+<li>Choose <strong>gh-pages</strong> and <strong>/(root)</strong>, then click <strong>Save</strong>. If the branch is missing, refresh the page after the first push.</li>
+<li>Follow the deployment in <a href="https://github.com/sebastianomorando/bunsai/actions">Actions</a>. When it finishes, open <a href="https://sebastianomorando.github.io/bunsai/">sebastianomorando.github.io/bunsai/</a>.</li>
+</ol>
+<h2 id="updates">Updates</h2>
+<p>The guides link to source files on GitHub’s <code>main</code> branch. Publish new Markdown files and translations to <code>main</code> so those links work. The site publishing command only updates <code>gh-pages</code>.</p>
+<p>After editing the site, run these commands from the repository root.</p>
+<pre><code class="language-sh">bun test site
+bun run site:publish
+</code></pre>
+<p>The publishing script preserves the history of <code>gh-pages</code> and any existing <code>CNAME</code>. Identical builds skip the commit. Pushing to <code>main</code> alone leaves the live site unchanged. Reserve the <code>gh-pages</code> branch for generated files. If an existing branch lacks the Bunsai marker or <code>.nojekyll</code>, or a custom page occupies a guide’s path, publishing stops. Check the branch contents and the remote before publishing.</p>
+<h2 id="documentation">Documentation</h2>
+<ul>
+<li><code>catalog.ts</code> lists public sources, page paths and summaries in both languages. Only selected Markdown files enter the build. Check for secrets, private paths and real credentials before publishing.</li>
+<li>Update <a href="../../docs/">README.md</a> and <a href="../../it/docs/">README_IT.md</a> together. For other guides written in Italian, update the English translation in <code>site/en/&lt;slug&gt;.md</code> as well. Tests compare section structure and code examples. Check the prose by hand. Bundana guides use their original English text in both editions. Switching languages keeps the current guide open.</li>
+<li>Link to Markdown files using repository-relative paths. <code>markdown.ts</code> converts them to site links. The build disables embedded HTML and removes Markdown images. Second-level headings form the page index. The security audit also includes third-level headings.</li>
+</ul>
+<h2 id="editing-the-site">Editing the site</h2>
+<ul>
+<li><code>content.ts</code> contains copy, commands and links. <code>Page.tsx</code> and <code>Docs.tsx</code> contain the Preact components. Edit styles in <code>style.css</code>.</li>
+<li><code>build.tsx</code> generates the HTML and lists public files. Add new assets there. See <code>assets/</code> for logo credits and font licenses.</li>
+<li>When changing repository or domain, update <code>siteURL</code> in <code>build.tsx</code> for canonical URLs and social previews. Asset paths and navigation links are relative.</li>
+</ul>
+<p>For repository settings, see the <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site">GitHub Pages publishing guide</a>.</p>
+</article><div class="pager"><a href="../../docs/security/" rel="prev"><small>Previous</small>Security audit</a><a href="../../docs/decorators/" rel="next"><small>Next</small>Route decorators</a></div></main></div><footer><div class="wrap"><a class="brand" href="../../"><img alt class="pixel" width="46" height="43" src="../../assets/bunsai.png"/>Bunsai</a><span>A project by <a href="https://github.com/sebastianomorando">Sebastiano Morando</a></span><a href="../../docs/">Documentation</a><a href="https://github.com/sebastianomorando/bunsai/blob/main/LICENSE">MIT license</a><a class="top" href="#home" aria-label="Back to top"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"></path></svg></a></div></footer></div></body>
+</html>

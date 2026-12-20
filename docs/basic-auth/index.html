@@ -1,0 +1,173 @@
+<!doctype html>
+<!-- Bunsai Pages -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#fffdf4">
+  <title>Basic authentication · Bunsai Docs</title>
+  <meta name="description" content="Add HTTP Basic authentication to selected Bundana handlers. Bunsai manages application sessions separately.">
+  <meta property="og:title" content="Basic authentication · Bunsai Docs">
+  <meta property="og:description" content="Add HTTP Basic authentication to selected Bundana handlers. Bunsai manages application sessions separately.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://sebastianomorando.github.io/bunsai/docs/basic-auth/">
+  <meta property="og:image" content="https://sebastianomorando.github.io/bunsai/assets/cover-en.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://sebastianomorando.github.io/bunsai/docs/basic-auth/">
+  <link rel="alternate" hreflang="en" href="../../docs/basic-auth/">
+  <link rel="alternate" hreflang="it" href="../../it/docs/basic-auth/">
+  <link rel="alternate" hreflang="x-default" href="../../docs/basic-auth/">
+  <link rel="icon" type="image/png" href="../../assets/bunsai.png">
+  <link rel="license" href="../../assets/license.txt">
+  <link rel="preload" href="../../assets/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script type="module" src="../../assets/client.js"></script>
+</head>
+<body><div id="home" data-doc="basic-auth"><a class="skip" href="#main">Skip to content</a><header><div class="wrap head"><a class="brand" href="../../"><img alt class="pixel" width="46" height="43" src="../../assets/bunsai.png"/>Bunsai</a><nav id="links" class><a href="../../#features">Features</a><a href="../../#start">Quick start</a><a href="../../docs/" aria-current="location">Docs</a><a href="../../#faq">FAQ</a></nav><div class="actions"><a class="language" href="../../it/docs/basic-auth/" aria-label="Italiano" title="Italiano" hreflang="it"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0ZM2.5 12h19M12 2.5q-8 9.5 0 19 8-9.5 0-19Z"></path></svg>IT</a><a class="git" href="https://github.com/sebastianomorando/bunsai" aria-label="GitHub"><img alt src="../../assets/github.svg" width="21" height="21"/><span>GitHub</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"></path></svg></a><button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="links"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"></path></svg></button></div></div></header><div class="reader"><aside class="guides"><button aria-controls="guides" aria-expanded="false">Documentation<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"></path></svg></button><div id="guides" class><input type="search" value aria-label="Find a guide" placeholder="Find a guide" maxlength="100"/><div><strong>Project</strong><a href="../../docs/">Getting started</a><a href="../../docs/agents/">Coding agents</a><a href="../../docs/security/">Security audit</a><a href="../../docs/publishing/">GitHub Pages</a></div><div><strong>Application</strong><a href="../../docs/decorators/">Route decorators</a><a href="../../docs/errors/">HTTP errors</a><a href="../../docs/assets/">Media library</a><a href="../../docs/communications/">Chat and notifications</a></div><div><strong>Bundana</strong><a href="../../docs/bundana/">HTTP API</a><a href="../../docs/context/">Design decisions</a><a href="../../docs/bundana-agents/">Library guidelines</a><a href="../../docs/basic-auth/" aria-current="page">Basic authentication</a><a href="../../docs/tasks/">Library backlog</a></div></div></aside><aside class="contents"><button aria-controls="contents" aria-expanded="false">On this page<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"></path></svg></button><div id="contents" class><strong>On this page</strong><div lang="en"><a href="#installation" class>Installation</a><a href="#usage" class>Usage</a><a href="#api-reference" class>API Reference</a><a href="#testing" class>Testing</a><a href="#security-considerations" class>Security Considerations</a><a href="#example-complete-application" class>Example: Complete Application</a></div></div></aside><main id="main"><div class="breadcrumb"><a href="../../docs/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v14q-4-3-10-1V5q6-2 10 1 4-3 10-1v14q-6-2-10 1"></path></svg>Documentation</a> / Bundana</div><h1>Basic authentication</h1><p class="abstract">Add HTTP Basic authentication to selected Bundana handlers. Bunsai manages application sessions separately.</p><div class="source"><a href="https://github.com/sebastianomorando/bunsai/blob/main/lib/BASICAUTH.md">lib/BASICAUTH.md<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"></path></svg></a><span>English</span></div><article class="prose" id="doc-body" lang="en"><p>This optional middleware checks HTTP Basic credentials on <a href="../../docs/bundana/">Bundana</a> handlers. Bunsai’s application sessions are managed separately in <code>entities/Session.ts</code>.</p>
+<h2 id="installation">Installation</h2>
+<p>The middleware is included in the <code>lib/</code> directory as <code>BasicAuthMiddleware.ts</code>.</p>
+<h2 id="usage">Usage</h2>
+<h3 id="global-authentication">Global Authentication</h3>
+<p>Register <code>app.use()</code> before the handlers it should protect. Handlers registered earlier keep their original middleware. Native <code>static()</code> and <code>bundle()</code> routes bypass Bundana middleware, so keep private content out of those routes.</p>
+<pre><code class="language-typescript">import { Bundana } from &quot;./lib/Bundana&quot;;
+import { basicAuth } from &quot;./lib/BasicAuthMiddleware&quot;;
+
+const app = new Bundana();
+
+const username = process.env.AUTH_USERNAME;
+const password = process.env.AUTH_PASSWORD;
+if (!username || !password) throw new Error(&quot;Missing Basic auth configuration&quot;);
+
+app.use(basicAuth({ username, password, realm: &quot;My App&quot; }));
+
+app.get(&quot;/&quot;, (req, server) =&gt; new Response(&quot;Protected content&quot;));
+
+app.listen();
+</code></pre>
+<h3 id="route-specific-authentication">Route-Specific Authentication</h3>
+<p>Apply basic auth to specific routes only:</p>
+<pre><code class="language-typescript">import { Bundana } from &quot;./lib/Bundana&quot;;
+import { basicAuth } from &quot;./lib/BasicAuthMiddleware&quot;;
+
+const app = new Bundana();
+
+const username = process.env.AUTH_USERNAME;
+const password = process.env.AUTH_PASSWORD;
+if (!username || !password) throw new Error(&quot;Missing Basic auth configuration&quot;);
+
+const authMiddleware = basicAuth({ username, password });
+
+// Public route
+app.get(&quot;/&quot;, (req, server) =&gt; new Response(&quot;Public content&quot;));
+
+// Protected route
+app.get(&quot;/admin&quot;, (req, server) =&gt; {
+    return new Response(&quot;Admin panel&quot;);
+}, [authMiddleware]);
+
+app.listen();
+</code></pre>
+<h3 id="multiple-users">Multiple Users</h3>
+<p>Support multiple username/password combinations:</p>
+<pre><code class="language-typescript">import { Bundana } from &quot;./lib/Bundana&quot;;
+import { basicAuthMultiple } from &quot;./lib/BasicAuthMiddleware&quot;;
+
+const app = new Bundana();
+
+const adminPassword = process.env.ADMIN_PASS;
+const userPassword = process.env.USER_PASS;
+if (!adminPassword || !userPassword) throw new Error(&quot;Missing Basic auth configuration&quot;);
+
+app.use(basicAuthMultiple([
+    { username: &quot;admin&quot;, password: adminPassword },
+    { username: &quot;user&quot;, password: userPassword }
+], &quot;Secure Area&quot;));
+
+app.get(&quot;/protected&quot;, (req, server) =&gt; {
+    return new Response(&quot;Protected content&quot;);
+});
+
+app.listen();
+</code></pre>
+<h3 id="environment-variables">Environment Variables</h3>
+<p>The environment variable names above belong to these examples. Bundana receives credentials as arguments. The examples stop at startup if credentials are missing.</p>
+<h2 id="api-reference">API Reference</h2>
+<h3 id="basicauthoptions"><code>basicAuth(options)</code></h3>
+<p>Creates a basic authentication middleware for a single user.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>options.username</code> (string, required): The valid username</li>
+<li><code>options.password</code> (string, required): The valid password</li>
+<li><code>options.realm</code> (string, optional): The authentication realm (default: &quot;Secure Area&quot;)</li>
+</ul>
+<p><strong>Returns:</strong> Middleware function</p>
+<h3 id="basicauthmultipleusers-realm"><code>basicAuthMultiple(users, realm?)</code></h3>
+<p>Creates a basic authentication middleware that supports multiple users.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>users</code> (<code>Array&lt;{username: string, password: string}&gt;</code>, required): Array of valid credentials</li>
+<li><code>realm</code> (string, optional): The authentication realm (default: &quot;Secure Area&quot;)</li>
+</ul>
+<p><strong>Returns:</strong> Middleware function</p>
+<h2 id="testing">Testing</h2>
+<p>Run the tests with:</p>
+<pre><code class="language-bash">bun test lib/tests/basicauth.test.ts
+</code></pre>
+<h2 id="security-considerations">Security Considerations</h2>
+<p>⚠️ <strong>Important Security Notes:</strong></p>
+<ol>
+<li>
+<p><strong>Use HTTPS</strong>: Basic authentication sends credentials encoded in base64, which is easily decoded. Always use HTTPS in production.</p>
+</li>
+<li>
+<p><strong>Strong Passwords</strong>: Use strong, randomly generated passwords.</p>
+</li>
+<li>
+<p><strong>Environment Variables</strong>: Never hardcode credentials in your source code. Use environment variables or a secrets management system.</p>
+</li>
+<li>
+<p><strong>Rate limiting</strong> is separate from this middleware. Bunsai includes application-level controls in <code>server/rateLimit.ts</code>.</p>
+</li>
+<li>
+<p><strong>Credential parsing</strong> uses the first two fields after splitting the decoded credentials on <code>:</code>. Avoid colons in either field. Missing or incorrect credentials normally produce a 401 challenge. Malformed Base64 can cause <code>atob()</code> to throw and reach the server error handler.</p>
+</li>
+<li>
+<p><strong>Access levels</strong> are shared in <code>basicAuthMultiple()</code>. All listed users pass the same check. The middleware does not assign roles.</p>
+</li>
+</ol>
+<h2 id="example-complete-application">Example: Complete Application</h2>
+<pre><code class="language-typescript">import { Bundana } from &quot;./lib/Bundana&quot;;
+import { basicAuth } from &quot;./lib/BasicAuthMiddleware&quot;;
+
+const app = new Bundana();
+
+// Public routes
+app.get(&quot;/&quot;, (req, server) =&gt; {
+    return new Response(&quot;Welcome! Visit /admin for admin panel.&quot;);
+});
+
+// Protected admin routes
+const username = process.env.ADMIN_USER;
+const password = process.env.ADMIN_PASS;
+if (!username || !password) throw new Error(&quot;Missing admin credentials&quot;);
+
+const adminAuth = basicAuth({ username, password, realm: &quot;Admin Panel&quot; });
+
+app.get(&quot;/admin&quot;, (req, server) =&gt; {
+    return new Response(&quot;Admin Dashboard&quot;, {
+        headers: { &quot;Content-Type&quot;: &quot;text/html&quot; }
+    });
+}, [adminAuth]);
+
+app.get(&quot;/admin/users&quot;, (req, server) =&gt; {
+    return Response.json({ users: [&quot;user1&quot;, &quot;user2&quot;] });
+}, [adminAuth]);
+
+app.listen();
+</code></pre>
+</article><div class="pager"><a href="../../docs/bundana-agents/" rel="prev"><small>Previous</small>Library guidelines</a><a href="../../docs/tasks/" rel="next"><small>Next</small>Library backlog</a></div></main></div><footer><div class="wrap"><a class="brand" href="../../"><img alt class="pixel" width="46" height="43" src="../../assets/bunsai.png"/>Bunsai</a><span>A project by <a href="https://github.com/sebastianomorando">Sebastiano Morando</a></span><a href="../../docs/">Documentation</a><a href="https://github.com/sebastianomorando/bunsai/blob/main/LICENSE">MIT license</a><a class="top" href="#home" aria-label="Back to top"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"></path></svg></a></div></footer></div></body>
+</html>

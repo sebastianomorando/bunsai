@@ -1,0 +1,428 @@
+<!doctype html>
+<!-- Bunsai Pages -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#fffdf4">
+  <title>HTTP API · Bunsai Docs</title>
+  <meta name="description" content="Use Bundana, Bunsai’s thin layer over Bun.serve, to compose middleware, handle requests and serve files.">
+  <meta property="og:title" content="HTTP API · Bunsai Docs">
+  <meta property="og:description" content="Use Bundana, Bunsai’s thin layer over Bun.serve, to compose middleware, handle requests and serve files.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://sebastianomorando.github.io/bunsai/docs/bundana/">
+  <meta property="og:image" content="https://sebastianomorando.github.io/bunsai/assets/cover-en.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://sebastianomorando.github.io/bunsai/docs/bundana/">
+  <link rel="alternate" hreflang="en" href="../../docs/bundana/">
+  <link rel="alternate" hreflang="it" href="../../it/docs/bundana/">
+  <link rel="alternate" hreflang="x-default" href="../../docs/bundana/">
+  <link rel="icon" type="image/png" href="../../assets/bunsai.png">
+  <link rel="license" href="../../assets/license.txt">
+  <link rel="preload" href="../../assets/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script type="module" src="../../assets/client.js"></script>
+</head>
+<body><div id="home" data-doc="bundana"><a class="skip" href="#main">Skip to content</a><header><div class="wrap head"><a class="brand" href="../../"><img alt class="pixel" width="46" height="43" src="../../assets/bunsai.png"/>Bunsai</a><nav id="links" class><a href="../../#features">Features</a><a href="../../#start">Quick start</a><a href="../../docs/" aria-current="location">Docs</a><a href="../../#faq">FAQ</a></nav><div class="actions"><a class="language" href="../../it/docs/bundana/" aria-label="Italiano" title="Italiano" hreflang="it"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0ZM2.5 12h19M12 2.5q-8 9.5 0 19 8-9.5 0-19Z"></path></svg>IT</a><a class="git" href="https://github.com/sebastianomorando/bunsai" aria-label="GitHub"><img alt src="../../assets/github.svg" width="21" height="21"/><span>GitHub</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"></path></svg></a><button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="links"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"></path></svg></button></div></div></header><div class="reader"><aside class="guides"><button aria-controls="guides" aria-expanded="false">Documentation<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"></path></svg></button><div id="guides" class><input type="search" value aria-label="Find a guide" placeholder="Find a guide" maxlength="100"/><div><strong>Project</strong><a href="../../docs/">Getting started</a><a href="../../docs/agents/">Coding agents</a><a href="../../docs/security/">Security audit</a><a href="../../docs/publishing/">GitHub Pages</a></div><div><strong>Application</strong><a href="../../docs/decorators/">Route decorators</a><a href="../../docs/errors/">HTTP errors</a><a href="../../docs/assets/">Media library</a><a href="../../docs/communications/">Chat and notifications</a></div><div><strong>Bundana</strong><a href="../../docs/bundana/" aria-current="page">HTTP API</a><a href="../../docs/context/">Design decisions</a><a href="../../docs/bundana-agents/">Library guidelines</a><a href="../../docs/basic-auth/">Basic authentication</a><a href="../../docs/tasks/">Library backlog</a></div></div></aside><aside class="contents"><button aria-controls="contents" aria-expanded="false">On this page<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"></path></svg></button><div id="contents" class><strong>On this page</strong><div lang="en"><a href="#features" class>Features</a><a href="#installation" class>Installation</a><a href="#quick-start" class>Quick Start</a><a href="#usage-examples" class>Usage Examples</a><a href="#api-reference" class>API Reference</a><a href="#handler-signature" class>Handler Signature</a><a href="#bun-route-parameters" class>Bun Route Parameters</a><a href="#testing" class>Testing</a><a href="#performance-notes" class>Performance Notes</a><a href="#limitations" class>Limitations</a><a href="#license" class>License</a><a href="#contributing" class>Contributing</a></div></div></aside><main id="main"><div class="breadcrumb"><a href="../../docs/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v14q-4-3-10-1V5q6-2 10 1 4-3 10-1v14q-6-2-10 1"></path></svg>Documentation</a> / Bundana</div><h1>HTTP API</h1><p class="abstract">Use Bundana, Bunsai’s thin layer over Bun.serve, to compose middleware, handle requests and serve files.</p><div class="source"><a href="https://github.com/sebastianomorando/bunsai/blob/main/lib/README.md">lib/README.md<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"></path></svg></a><span>English</span></div><article class="prose" id="doc-body" lang="en"><p>Bundana is Bunsai’s lightweight HTTP layer. It combines Bun’s native routing with Express-style middleware.</p>
+<h2 id="features">Features</h2>
+<ul>
+<li>🚀 <strong>Bun-native</strong>: Built on top of <code>Bun.serve()</code> with native route support</li>
+<li>🛤️ <strong>Express-like API</strong>: Familiar <code>get()</code>, <code>post()</code>, <code>put()</code>, <code>patch()</code>, <code>delete()</code> methods</li>
+<li>🔌 <strong>Middleware support</strong>: Global and per-route middleware with <code>next()</code> composition</li>
+<li>📦 <strong>Static file serving</strong>: Pass native directory routes to <code>Bun.serve()</code></li>
+<li>⚡ <strong>Built-in bundler</strong>: Bundle and serve JavaScript/TypeScript with <code>build()</code></li>
+<li>🔌 <strong>WebSocket support</strong>: First-class WebSocket handler integration</li>
+<li>🔥 <strong>Hot reload</strong>: Add routes dynamically after server start</li>
+<li>🧩 <strong>Plugin system</strong>: Extend framework functionality with plugins</li>
+<li>🎯 <strong>TypeScript</strong>: Route parameters inferred from literal paths and generics for WebSocket data</li>
+</ul>
+<h2 id="installation">Installation</h2>
+<p>Bunsai includes Bundana in <code>lib/Bundana.ts</code>. Use Bun 1.5.0 or later and import it directly from the repository. The examples below assume a file at the project root.</p>
+<h2 id="quick-start">Quick Start</h2>
+<pre><code class="language-typescript">import { Bundana } from &quot;./lib/Bundana&quot;;
+
+const app = new Bundana();
+
+app.get(&quot;/&quot;, () =&gt; {
+    return new Response(&quot;Hello, World!&quot;);
+});
+
+app.listen();
+</code></pre>
+<h2 id="usage-examples">Usage Examples</h2>
+<h3 id="basic-routing">Basic Routing</h3>
+<pre><code class="language-typescript">import { Bundana } from &quot;./lib/Bundana&quot;;
+
+const app = new Bundana();
+
+// GET route
+app.get(&quot;/hello&quot;, () =&gt; {
+    return new Response(&quot;Hello!&quot;);
+});
+
+// POST route
+app.post(&quot;/users&quot;, () =&gt; {
+    return Response.json({ created: true }, { status: 201 });
+});
+
+// PATCH route
+app.patch(&quot;/users/:id&quot;, async (req) =&gt; {
+    // Bun.BunRequest&lt;&quot;/users/:id&quot;&gt;: req.params.id is inferred as string
+    const id = req.params.id;
+    return Response.json({ updated: true, id });
+});
+
+// DELETE route
+app.delete(&quot;/users/:id&quot;, () =&gt; {
+    return new Response(null, { status: 204 });
+});
+
+app.listen();
+</code></pre>
+<h3 id="json-responses">JSON Responses</h3>
+<pre><code class="language-typescript">app.get(&quot;/api/data&quot;, () =&gt; {
+    return Response.json({
+        message: &quot;Success&quot;,
+        data: [1, 2, 3],
+        timestamp: Date.now()
+    });
+});
+</code></pre>
+<h3 id="query-parameters">Query Parameters</h3>
+<pre><code class="language-typescript">app.get(&quot;/search&quot;, (req) =&gt; {
+    const url = new URL(req.url);
+    const query = url.searchParams.get(&quot;q&quot;);
+    return Response.json({ query, results: [] });
+});
+</code></pre>
+<h3 id="global-middleware">Global Middleware</h3>
+<pre><code class="language-typescript">const app = new Bundana();
+
+// Logging middleware
+app.use(async (req, server, next) =&gt; {
+    console.log(req.method);
+    const start = Date.now();
+    const response = await next();
+    console.log(`Completed in ${Date.now() - start}ms`);
+    return response;
+});
+
+app.get(&quot;/&quot;, () =&gt; new Response(&quot;Hello&quot;));
+app.listen();
+</code></pre>
+<h3 id="per-route-middleware">Per-Route Middleware</h3>
+<pre><code class="language-typescript">import type { Middleware } from &quot;./lib/Bundana&quot;;
+
+const noStore: Middleware&lt;unknown&gt; = async (req, server, next) =&gt; {
+    const response = await next();
+    response.headers.set(&quot;Cache-Control&quot;, &quot;no-store&quot;);
+    return response;
+};
+
+app.get(&quot;/status&quot;, () =&gt; Response.json({ status: &quot;ok&quot; }), [noStore]);
+</code></pre>
+<p>Each route registered with <code>add()</code> or an HTTP method shortcut gets a copy of the global middleware registered so far, followed by its per-route middleware. Native <code>static()</code> and <code>bundle()</code> routes bypass both.</p>
+<h3 id="basic-authentication-middleware">Basic Authentication Middleware</h3>
+<p>Bundana includes a built-in basic authentication middleware:</p>
+<pre><code class="language-typescript">import { Bundana } from &quot;./lib/Bundana&quot;;
+import { basicAuth } from &quot;./lib/BasicAuthMiddleware&quot;;
+
+const app = new Bundana();
+
+const username = process.env.AUTH_USERNAME;
+const password = process.env.AUTH_PASSWORD;
+if (!username || !password) throw new Error(&quot;Missing Basic auth configuration&quot;);
+
+app.get(&quot;/admin&quot;, () =&gt; new Response(&quot;Admin panel&quot;), [
+    basicAuth({ username, password })
+]);
+
+app.listen();
+</code></pre>
+<p>See <a href="../../docs/basic-auth/">BASICAUTH.md</a> for detailed documentation.</p>
+<h3 id="handling-errors-in-a-json-api">Handling errors in a JSON API</h3>
+<p><code>listen()</code> passes <code>app.errorHandler</code> to <code>Bun.serve()</code> for uncaught errors in handlers and middleware. The default logs the error and returns 404 for <code>ENOENT</code> or 500 otherwise. Override it before startup to control the response and keep exception details private.</p>
+<pre><code class="language-typescript">const app = new Bundana();
+
+app.errorHandler = (error) =&gt; {
+    if (error.code === &quot;ENOENT&quot;) {
+        return Response.json({ error: &quot;Not Found&quot; }, { status: 404 });
+    }
+    return Response.json({ error: &quot;Internal Server Error&quot; }, { status: 500 });
+};
+
+app.get(&quot;/error&quot;, () =&gt; {
+    throw new Error(&quot;Something went wrong!&quot;);
+});
+
+app.listen();
+</code></pre>
+<h3 id="static-file-serving">Static File Serving</h3>
+<p>Mount only public directories with <code>static()</code>. Use an explicit authenticated GET handler for protected downloads.</p>
+<pre><code class="language-typescript">const app = new Bundana();
+
+// Bun directory routes use a wildcard path and a native route config
+app.static(&quot;/static/*&quot;, { dir: &quot;./public&quot; });
+
+// Disable Bun's per-path stat cache when desired
+app.static(&quot;/assets/*&quot;, { dir: &quot;./assets&quot;, statCache: false });
+
+app.listen();
+</code></pre>
+<h3 id="html-bundles-single-page-applications">HTML Bundles &amp; Single Page Applications</h3>
+<pre><code class="language-typescript">import dashboard from &quot;./dashboard.html&quot;;
+import spa from &quot;./spa.html&quot;;
+
+const app = new Bundana();
+
+app.bundle(&quot;/&quot;, dashboard);
+app.bundle(&quot;/spa/*&quot;, spa);
+app.listen();
+</code></pre>
+<p>Register HTML bundles before <code>listen()</code>. Bun serves the imported HTML and its bundled scripts and styles. A wildcard route can serve the same HTML for client-side routes handled by <code>preact-iso</code>.</p>
+<h3 id="building-and-serving-javascript">Building and Serving JavaScript</h3>
+<pre><code class="language-typescript">const app = new Bundana();
+
+// Given a file at ./client/app.ts, serve JavaScript at /app.ts
+await app.build(&quot;./client/app.ts&quot;);
+app.listen();
+</code></pre>
+<h3 id="websocket-support">WebSocket Support</h3>
+<p>This example configures the socket callbacks. A separate HTTP route must call <code>server.upgrade()</code> and supply the connection data. See <code>server/communicationRealtime.ts</code> for Bunsai’s <code>/api/realtime</code> route, which checks the origin, session and rate limit before upgrading.</p>
+<pre><code class="language-typescript">interface WebSocketData {
+    userId: string;
+    room: string;
+}
+
+const app = new Bundana&lt;WebSocketData&gt;();
+
+app.setWebSocket({
+    open(ws) {
+        console.log(&quot;Client connected&quot;);
+        ws.subscribe(ws.data.room);
+    },
+    message(ws, message) {
+        if (message === &quot;ping&quot;) ws.send(&quot;pong&quot;);
+    },
+    close(ws) {
+        console.log(&quot;Client disconnected&quot;);
+        ws.unsubscribe(ws.data.room);
+    }
+});
+
+app.listen();
+</code></pre>
+<h3 id="plugin-system">Plugin System</h3>
+<p><code>plugin(fn)</code> immediately calls the function with the current app. Register a plugin that installs middleware before the routes it should cover.</p>
+<pre><code class="language-typescript">// Define a plugin
+const healthPlugin = (app: Bundana&lt;unknown&gt;) =&gt; {
+    // Add utility methods or routes
+    app.get(&quot;/health&quot;, () =&gt; Response.json({ status: &quot;ok&quot; }));
+};
+
+// Use the plugin
+const app = new Bundana();
+app.plugin(healthPlugin);
+app.listen();
+</code></pre>
+<h3 id="custom-port-configuration">Custom Port Configuration</h3>
+<p>The constructor reads <code>PORT</code> and falls back to 3000. Pass a port to <code>listen()</code> to override it. Use <code>port: 0</code> for an ephemeral test port and read the actual value from <code>server.port</code>. Call <code>listen()</code> once per instance.</p>
+<pre><code class="language-typescript">const app = new Bundana();
+app.get(&quot;/&quot;, () =&gt; new Response(&quot;Hello&quot;));
+const server = app.listen({ port: 8080 });
+console.log(`Running on port ${server.port}`);
+</code></pre>
+<h2 id="api-reference">API Reference</h2>
+<h3 id="constructor">Constructor</h3>
+<pre><code class="language-typescript">const app = new Bundana&lt;WebSocketData&gt;();
+</code></pre>
+<p>Creates a new instance of Bundana. The generic type parameter specifies the shape of WebSocket connection data.</p>
+<h3 id="http-methods">HTTP Methods</h3>
+<h4 id="getpath-handler-middlewares"><code>get(path, handler, middlewares?)</code></h4>
+<p>Register a GET route.</p>
+<pre><code class="language-typescript">app.get(&quot;/path&quot;, (req, server) =&gt; new Response(&quot;OK&quot;));
+</code></pre>
+<h4 id="postpath-handler-middlewares"><code>post(path, handler, middlewares?)</code></h4>
+<p>Register a POST route.</p>
+<pre><code class="language-typescript">app.post(&quot;/path&quot;, (req, server) =&gt; new Response(&quot;Created&quot;));
+</code></pre>
+<h4 id="putpath-handler-middlewares"><code>put(path, handler, middlewares?)</code></h4>
+<p>Register a PUT route.</p>
+<h4 id="patchpath-handler-middlewares"><code>patch(path, handler, middlewares?)</code></h4>
+<p>Register a PATCH route.</p>
+<h4 id="deletepath-handler-middlewares"><code>delete(path, handler, middlewares?)</code></h4>
+<p>Register a DELETE route.</p>
+<h4 id="addmethod-path-handler-middlewares"><code>add(method, path, handler, middlewares?)</code></h4>
+<p>Register a route for a supported method (<code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>PATCH</code>, <code>DELETE</code> or <code>OPTIONS</code>).</p>
+<pre><code class="language-typescript">app.add(&quot;OPTIONS&quot;, &quot;/path&quot;, () =&gt; new Response(null, { status: 204 }));
+</code></pre>
+<h3 id="middleware">Middleware</h3>
+<h4 id="usemiddleware"><code>use(middleware)</code></h4>
+<p>Add global middleware for subsequent handler routes.</p>
+<pre><code class="language-typescript">app.use((req, server, next) =&gt; {
+    console.log(req.method);
+    return next();
+});
+</code></pre>
+<p><strong>Middleware signature:</strong></p>
+<pre><code class="language-typescript">type Middleware&lt;T, Path extends string = string&gt; = (
+    req: Bun.BunRequest&lt;Path&gt;,
+    server: Bun.Server&lt;T&gt;,
+    next: () =&gt; Promise&lt;Response&gt;
+) =&gt; Response | Promise&lt;Response&gt;;
+</code></pre>
+<h3 id="static-files-bundling">Static Files &amp; Bundling</h3>
+<h4 id="staticpath-route"><code>static(path, route)</code></h4>
+<p>Register a <a href="https://bun.com/docs/runtime/http/routing#directory-routes">native Bun directory route</a>. Bunsai passes the route configuration directly to <code>Bun.serve()</code> without scanning or watching the directory itself.</p>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>path</code>: The Bun route path. It must end in <code>/*</code> (for example, <code>/static/*</code>).</li>
+<li><code>route</code>: The native directory route configuration: <code>{ dir: string, statCache?: boolean }</code>.</li>
+</ul>
+<pre><code class="language-typescript">// Serve all files from public directory at /static path
+app.static(&quot;/static/*&quot;, { dir: &quot;./public&quot; });
+
+// Serve public at the URL root and disable the stat cache
+app.static(&quot;/*&quot;, { dir: &quot;./public&quot;, statCache: false });
+</code></pre>
+<h4 id="buildentrypoint-options"><code>build(entrypoint, options?)</code></h4>
+<p>Build an entrypoint and serve its first output as JavaScript. The generated GET route uses the original filename, including its extension. When supplying <code>Bun.BuildConfig</code>, include <code>entrypoints</code>.</p>
+<pre><code class="language-typescript">await app.build(&quot;./src/client.ts&quot;, {
+    entrypoints: [&quot;./src/client.ts&quot;],
+    minify: true,
+    target: &quot;browser&quot;
+});
+</code></pre>
+<h4 id="bundlepath-entrypoint"><code>bundle(path, entryPoint)</code></h4>
+<p>Serve HTML files with automatic bundling by importing them and passing to routes.</p>
+<pre><code class="language-typescript">import dashboard from &quot;./dashboard.html&quot;;
+import spa from &quot;./spa.html&quot;;
+
+// Serve at specific path
+app.bundle(&quot;/dashboard&quot;, dashboard);
+
+// Serve SPA with wildcard for client-side routing
+app.bundle(&quot;/app/*&quot;, spa);
+</code></pre>
+<p><strong>Example HTML file</strong> (<code>spa.html</code>):</p>
+<pre><code class="language-html">&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+  &lt;head&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;./styles.css&quot; /&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;div id=&quot;root&quot;&gt;&lt;/div&gt;
+    &lt;script type=&quot;module&quot; src=&quot;./app.tsx&quot;&gt;&lt;/script&gt;
+  &lt;/body&gt;
+&lt;/html&gt;
+</code></pre>
+<h3 id="websocket">WebSocket</h3>
+<h4 id="setwebsockethandler"><code>setWebSocket(handler)</code></h4>
+<p>Set the WebSocket handler before <code>listen()</code>. The application handles the HTTP upgrade separately.</p>
+<pre><code class="language-typescript">app.setWebSocket({
+    open: (ws) =&gt; { },
+    message: (ws, message) =&gt; { },
+    close: (ws) =&gt; { }
+});
+</code></pre>
+<h4 id="sendroom-message"><code>send(room, message)</code></h4>
+<p>Publish a JSON-encoded message to the room’s subscribers on the running server.</p>
+<pre><code class="language-typescript">app.send(&quot;chat-room&quot;, { type: &quot;notification&quot;, text: &quot;Hello!&quot; });
+</code></pre>
+<h3 id="server-control">Server Control</h3>
+<h4 id="listenoptions"><code>listen(options?)</code></h4>
+<p>Start the server. Returns the Bun.Server instance.</p>
+<pre><code class="language-typescript">const server = app.listen({ port: 3000 });
+console.log(`Server running on port ${server.port}`);
+</code></pre>
+<p>The options type is <code>Omit&lt;Bun.Serve.HostnamePortServeOptions&lt;WebSocketData&gt;, &quot;error&quot;&gt;</code>. Bundana supplies the route table and error hook and uses the WebSocket handler from <code>setWebSocket()</code> when configured.</p>
+<h4 id="pluginfn"><code>plugin(fn)</code></h4>
+<p>Register a plugin function that receives the framework instance.</p>
+<pre><code class="language-typescript">app.plugin((framework) =&gt; {
+    framework.get(&quot;/plugin-route&quot;, () =&gt; new Response(&quot;OK&quot;));
+});
+</code></pre>
+<h3 id="error-handling">Error Handling</h3>
+<h4 id="errorhandler"><code>errorHandler</code></h4>
+<p>Override the server error hook before calling <code>listen()</code>.</p>
+<pre><code class="language-typescript">app.errorHandler = () =&gt; {
+    return Response.json({ error: &quot;Internal Server Error&quot; }, { status: 500 });
+};
+</code></pre>
+<h3 id="properties">Properties</h3>
+<ul>
+<li><code>routes</code>: The routes object passed to <code>Bun.serve()</code></li>
+<li><code>port</code>: The port number (from <code>PORT</code> env var or 3000)</li>
+<li><code>server</code>: The Bun.Server instance (null until <code>listen()</code> is called)</li>
+<li><code>middlewares</code>: Array of global middlewares</li>
+<li><code>artifacts</code>: Object keyed by entrypoint with the first artifact from each build</li>
+<li><code>websocket</code>: The WebSocket handler</li>
+</ul>
+<h2 id="handler-signature">Handler Signature</h2>
+<p>All route handlers receive:</p>
+<pre><code class="language-typescript">type Handler&lt;T, Path extends string = string&gt; = (
+    req: Bun.BunRequest&lt;Path&gt;,
+    server: Bun.Server&lt;T&gt;
+) =&gt; Response | Promise&lt;Response&gt;;
+</code></pre>
+<ul>
+<li><code>req</code>: Bun's native request object (extends standard Request)</li>
+<li><code>server</code>: The Bun.Server instance</li>
+</ul>
+<h2 id="bun-route-parameters">Bun Route Parameters</h2>
+<p>Bundana uses Bun's native routing which supports dynamic route parameters:</p>
+<pre><code class="language-typescript">import type { BunRequest } from &quot;bun&quot;;
+
+// TypeScript provides autocomplete for params when using string literals
+app.get(&quot;/users/:id&quot;, (req: BunRequest&lt;&quot;/users/:id&quot;&gt;) =&gt; {
+    const { id } = req.params; // Type-safe access
+    return Response.json({ userId: id });
+});
+
+// Multiple parameters
+app.get(&quot;/users/:userId/posts/:postId&quot;, (req) =&gt; {
+    const { userId, postId } = req.params;
+    return Response.json({ userId, postId });
+});
+</code></pre>
+<p><strong>Features</strong>:</p>
+<ul>
+<li>Automatic parameter extraction via <code>req.params</code></li>
+<li>Type-safe autocomplete with string literal paths</li>
+<li>Percent-encoded values automatically decoded</li>
+<li>Unicode characters supported</li>
+</ul>
+<h2 id="testing">Testing</h2>
+<p>Run the Bundana and Basic authentication suites from the repository root.</p>
+<pre><code class="language-bash">bun test lib/tests
+</code></pre>
+<p>The main Bundana suite uses ephemeral ports for its HTTP tests. The Basic authentication suite currently uses ports 3456 through 3460.</p>
+<h2 id="performance-notes">Performance Notes</h2>
+<ul>
+<li>Bundana is a thin wrapper around <code>Bun.serve()</code> with minimal overhead</li>
+<li>Middleware composition happens once at route registration, not per-request</li>
+<li>Static file serving uses Bun's native directory routes</li>
+<li>WebSocket support leverages Bun's native pub/sub system</li>
+</ul>
+<h2 id="limitations">Limitations</h2>
+<ul>
+<li>Server can only be started once per instance (call <code>listen()</code> only once)</li>
+</ul>
+<h2 id="license">License</h2>
+<p>MIT</p>
+<h2 id="contributing">Contributing</h2>
+<p>Contributions welcome! Please ensure:</p>
+<ul>
+<li>All tests pass: <code>bun test</code></li>
+<li>TypeScript types are maintained</li>
+<li>Documentation is updated</li>
+<li>No breaking changes to public API (or provide migration path)</li>
+</ul>
+<hr />
+<p>Built with ❤️ for Bun</p>
+</article><div class="pager"><a href="../../docs/communications/" rel="prev"><small>Previous</small>Chat and notifications</a><a href="../../docs/context/" rel="next"><small>Next</small>Design decisions</a></div></main></div><footer><div class="wrap"><a class="brand" href="../../"><img alt class="pixel" width="46" height="43" src="../../assets/bunsai.png"/>Bunsai</a><span>A project by <a href="https://github.com/sebastianomorando">Sebastiano Morando</a></span><a href="../../docs/">Documentation</a><a href="https://github.com/sebastianomorando/bunsai/blob/main/LICENSE">MIT license</a><a class="top" href="#home" aria-label="Back to top"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"></path></svg></a></div></footer></div></body>
+</html>

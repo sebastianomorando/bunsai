@@ -1,0 +1,420 @@
+<!doctype html>
+<!-- Bunsai Pages -->
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#fffdf4">
+  <title>Attività della libreria · Bunsai Docs</title>
+  <meta name="description" content="Consulta le decisioni già prese e le proposte di sviluppo. Alcuni esempi illustrano API ancora in fase di proposta.">
+  <meta property="og:title" content="Attività della libreria · Bunsai Docs">
+  <meta property="og:description" content="Consulta le decisioni già prese e le proposte di sviluppo. Alcuni esempi illustrano API ancora in fase di proposta.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://sebastianomorando.github.io/bunsai/it/docs/tasks/">
+  <meta property="og:image" content="https://sebastianomorando.github.io/bunsai/assets/cover-it.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://sebastianomorando.github.io/bunsai/it/docs/tasks/">
+  <link rel="alternate" hreflang="en" href="../../../docs/tasks/">
+  <link rel="alternate" hreflang="it" href="../../../it/docs/tasks/">
+  <link rel="alternate" hreflang="x-default" href="../../../docs/tasks/">
+  <link rel="icon" type="image/png" href="../../../assets/bunsai.png">
+  <link rel="license" href="../../../assets/license.txt">
+  <link rel="preload" href="../../../assets/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../../assets/style.css">
+  <script type="module" src="../../../assets/client.js"></script>
+</head>
+<body><div id="home" data-doc="tasks"><a class="skip" href="#main">Vai al contenuto</a><header><div class="wrap head"><a class="brand" href="../../../it/"><img alt class="pixel" width="46" height="43" src="../../../assets/bunsai.png"/>Bunsai</a><nav id="links" class><a href="../../../it/#features">Funzionalità</a><a href="../../../it/#start">Avvio rapido</a><a href="../../../it/docs/" aria-current="location">Docs</a><a href="../../../it/#faq">FAQ</a></nav><div class="actions"><a class="language" href="../../../docs/tasks/" aria-label="English" title="English" hreflang="en"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0ZM2.5 12h19M12 2.5q-8 9.5 0 19 8-9.5 0-19Z"></path></svg>EN</a><a class="git" href="https://github.com/sebastianomorando/bunsai" aria-label="GitHub"><img alt src="../../../assets/github.svg" width="21" height="21"/><span>GitHub</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"></path></svg></a><button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="links"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"></path></svg></button></div></div></header><div class="reader"><aside class="guides"><button aria-controls="guides" aria-expanded="false">Documentazione<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"></path></svg></button><div id="guides" class><input type="search" value aria-label="Cerca una guida" placeholder="Cerca una guida" maxlength="100"/><div><strong>Progetto</strong><a href="../../../it/docs/">Per iniziare</a><a href="../../../it/docs/agents/">Agenti di sviluppo</a><a href="../../../it/docs/security/">Audit di sicurezza</a><a href="../../../it/docs/publishing/">GitHub Pages</a></div><div><strong>Applicazione</strong><a href="../../../it/docs/decorators/">Decoratori delle rotte</a><a href="../../../it/docs/errors/">Errori HTTP</a><a href="../../../it/docs/assets/">Libreria media</a><a href="../../../it/docs/communications/">Chat e notifiche</a></div><div><strong>Bundana</strong><a href="../../../it/docs/bundana/">API HTTP</a><a href="../../../it/docs/context/">Scelte progettuali</a><a href="../../../it/docs/bundana-agents/">Regole della libreria</a><a href="../../../it/docs/basic-auth/">Autenticazione Basic</a><a href="../../../it/docs/tasks/" aria-current="page">Attività della libreria</a></div></div></aside><aside class="contents"><button aria-controls="contents" aria-expanded="false">In questa pagina<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"></path></svg></button><div id="contents" class><strong>In questa pagina</strong><div lang="en"><a href="#priority-high-should-do-next" class>Priority: HIGH (Should Do Next)</a><a href="#priority-medium-nice-to-have" class>Priority: MEDIUM (Nice to Have)</a><a href="#priority-low-future-enhancements" class>Priority: LOW (Future Enhancements)</a><a href="#non-feature-tasks" class>Non-Feature Tasks</a><a href="#how-to-add-tasks" class>How to Add Tasks</a><a href="#task-status-tracking" class>Task Status Tracking</a></div></div></aside><main id="main"><div class="breadcrumb"><a href="../../../it/docs/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v14q-4-3-10-1V5q6-2 10 1 4-3 10-1v14q-6-2-10 1"></path></svg>Documentazione</a> / Bundana</div><h1>Attività della libreria</h1><p class="abstract">Consulta le decisioni già prese e le proposte di sviluppo. Alcuni esempi illustrano API ancora in fase di proposta.</p><div class="source"><a href="https://github.com/sebastianomorando/bunsai/blob/main/lib/TASKS.md">lib/TASKS.md<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"></path></svg></a><span>English</span></div><article class="prose" id="doc-body" lang="en"><p>This backlog covers the Bundana library. Items 5 and 6 record existing behavior and design decisions. The remaining feature ideas are proposals for non-breaking additions. Their code blocks are design sketches and may omit validation, limits and error handling. See the <a href="../../../it/docs/bundana/">API reference</a> for available methods.</p>
+<p>Bunsai already implements some related features in its application code, including sessions in <code>entities/Session.ts</code>, rate limits in <code>server/rateLimit.ts</code> and asset storage in <code>server/assetStorage.ts</code>.</p>
+<h2 id="priority-high-should-do-next">Priority: HIGH (Should Do Next)</h2>
+<h3 id="1-add-response-helper-methods">1. Add Response Helper Methods</h3>
+<p><strong>Goal</strong>: Provide convenient response helpers to reduce boilerplate.</p>
+<p><strong>Proposed implementation</strong>:</p>
+<pre><code class="language-typescript">// Add to Bundana class or as utilities
+class ResponseHelpers {
+    static json(data: any, status = 200) {
+        return Response.json(data, { status });
+    }
+    
+    static text(text: string, status = 200) {
+        return new Response(text, { 
+            status,
+            headers: { &quot;Content-Type&quot;: &quot;text/plain&quot; }
+        });
+    }
+    
+    static html(html: string, status = 200) {
+        return new Response(html, {
+            status,
+            headers: { &quot;Content-Type&quot;: &quot;text/html&quot; }
+        });
+    }
+    
+    static redirect(url: string, status = 302) {
+        return new Response(null, {
+            status,
+            headers: { &quot;Location&quot;: url }
+        });
+    }
+}
+</code></pre>
+<p><strong>Benefits</strong>:</p>
+<ul>
+<li>Cleaner route handlers</li>
+<li>Less repetitive code</li>
+<li>Better developer experience</li>
+</ul>
+<p><strong>Testing</strong>: Add tests for each helper method</p>
+<hr />
+<h3 id="2-add-request-contextstate-object">2. Add Request Context/State Object</h3>
+<p><strong>Goal</strong>: Provide a way to pass data between middleware without hacks.</p>
+<p><strong>Proposed implementation</strong>:</p>
+<pre><code class="language-typescript">// Add context to request
+interface RequestContext {
+    state: Map&lt;string, any&gt;;
+}
+
+// Store in WeakMap or extend Request
+private contextMap = new WeakMap&lt;Request, RequestContext&gt;();
+
+getContext(req: Request): RequestContext {
+    let ctx = this.contextMap.get(req);
+    if (!ctx) {
+        ctx = { state: new Map() };
+        this.contextMap.set(req, ctx);
+    }
+    return ctx;
+}
+</code></pre>
+<p><strong>Usage</strong>:</p>
+<pre><code class="language-typescript">app.use((req, server, next) =&gt; {
+    const ctx = app.getContext(req);
+    ctx.state.set(&quot;user&quot;, { id: 1 });
+    return next();
+});
+
+app.get(&quot;/profile&quot;, (req) =&gt; {
+    const ctx = app.getContext(req);
+    const user = ctx.state.get(&quot;user&quot;);
+    return Response.json(user);
+});
+</code></pre>
+<p><strong>Benefits</strong>:</p>
+<ul>
+<li>Cleaner middleware communication</li>
+<li>No global state needed</li>
+<li>Type-safe with proper generics</li>
+</ul>
+<p><strong>Testing</strong>: Test context isolation between requests</p>
+<hr />
+<h3 id="3-built-in-cors-middleware">3. Built-in CORS Middleware</h3>
+<p><strong>Goal</strong>: Provide a simple CORS middleware for common use cases.</p>
+<p><strong>Proposed implementation</strong>:</p>
+<pre><code class="language-typescript">interface CORSOptions {
+    origin?: string | string[];
+    methods?: string[];
+    allowedHeaders?: string[];
+    exposedHeaders?: string[];
+    credentials?: boolean;
+    maxAge?: number;
+}
+
+function cors(options: CORSOptions = {}) {
+    return async (req: any, server: any, next: any) =&gt; {
+        const response = await next();
+        
+        const origin = options.origin || &quot;*&quot;;
+        response.headers.set(&quot;Access-Control-Allow-Origin&quot;, origin);
+        
+        if (options.methods) {
+            response.headers.set(
+                &quot;Access-Control-Allow-Methods&quot;,
+                options.methods.join(&quot;, &quot;)
+            );
+        }
+        
+        if (options.allowedHeaders) {
+            response.headers.set(
+                &quot;Access-Control-Allow-Headers&quot;,
+                options.allowedHeaders.join(&quot;, &quot;)
+            );
+        }
+        
+        if (options.credentials) {
+            response.headers.set(&quot;Access-Control-Allow-Credentials&quot;, &quot;true&quot;);
+        }
+        
+        return response;
+    };
+}
+
+// Usage
+app.use(cors({ origin: &quot;https://example.com&quot; }));
+</code></pre>
+<p><strong>Benefits</strong>:</p>
+<ul>
+<li>Common use case covered</li>
+<li>Reduces boilerplate</li>
+<li>Easy to configure</li>
+</ul>
+<p><strong>Testing</strong>: Test various CORS configurations</p>
+<hr />
+<h3 id="4-body-parsing-middleware">4. Body Parsing Middleware</h3>
+<p><strong>Goal</strong>: Automatically parse request bodies based on Content-Type.</p>
+<p><strong>Proposed implementation</strong>:</p>
+<pre><code class="language-typescript">interface BodyParserOptions {
+    json?: boolean;
+    text?: boolean;
+    formData?: boolean;
+    maxSize?: number;
+}
+
+function bodyParser(options: BodyParserOptions = {}) {
+    return async (req: any, server: any, next: any) =&gt; {
+        const contentType = req.headers.get(&quot;content-type&quot;) || &quot;&quot;;
+        
+        if (options.json !== false &amp;&amp; contentType.includes(&quot;application/json&quot;)) {
+            try {
+                req.body = await req.json();
+            } catch (e) {
+                return new Response(&quot;Invalid JSON&quot;, { status: 400 });
+            }
+        }
+        
+        if (options.text &amp;&amp; contentType.includes(&quot;text/&quot;)) {
+            req.body = await req.text();
+        }
+        
+        if (options.formData &amp;&amp; contentType.includes(&quot;multipart/form-data&quot;)) {
+            req.body = await req.formData();
+        }
+        
+        return next();
+    };
+}
+
+// Usage
+app.use(bodyParser({ json: true }));
+
+app.post(&quot;/api&quot;, (req: any) =&gt; {
+    return Response.json({ received: true });
+});
+</code></pre>
+<p><strong>Benefits</strong>:</p>
+<ul>
+<li>Automatic body parsing</li>
+<li>Reduces handler complexity</li>
+<li>Error handling included</li>
+</ul>
+<p><strong>Testing</strong>: Test JSON, text, form-data parsing</p>
+<hr />
+<h2 id="priority-medium-nice-to-have">Priority: MEDIUM (Nice to Have)</h2>
+<h3 id="5-route-parameter-parsing">5. Route Parameter Parsing</h3>
+<p><strong>Status</strong>: ✅ Already supported by Bun natively</p>
+<p>Bun already exposes route parameters through <code>req.params</code>. Bundana infers the type from a literal route path.</p>
+<pre><code class="language-typescript">app.get(&quot;/users/:id/posts/:postId&quot;, (req) =&gt; {
+    const { id, postId } = req.params; // Type-safe!
+    return Response.json({
+        userId: id,
+        postId: postId
+    });
+});
+</code></pre>
+<p><strong>Features</strong>:</p>
+<ul>
+<li>Type-safe parameter access with string literals</li>
+<li>Automatic percent-decoding</li>
+<li>No additional parsing needed</li>
+</ul>
+<p><strong>No action required</strong>: This is already working as Bundana passes routes directly to Bun.serve()</p>
+<hr />
+<h3 id="6-cache-control-for-static-files">6. Cache Control for Static Files</h3>
+<p><strong>Decision</strong>: Do not add a Bunsai-specific cache API. <code>static()</code> passes Bun's native directory route configuration directly to <code>Bun.serve()</code>, which already handles ETag, Last-Modified, conditional requests, and range requests. Applications that require custom <code>Cache-Control</code> headers should use explicit file routes or an upstream proxy.</p>
+<hr />
+<h3 id="7-request-logging-middleware">7. Request Logging Middleware</h3>
+<p><strong>Goal</strong>: Provide built-in request logging.</p>
+<p><strong>Proposed implementation</strong>:</p>
+<pre><code class="language-typescript">interface LoggerOptions {
+    format?: &quot;tiny&quot; | &quot;combined&quot; | &quot;dev&quot;;
+    skip?: (req: Request) =&gt; boolean;
+}
+
+function logger(options: LoggerOptions = {}) {
+    return async (req: any, server: any, next: any) =&gt; {
+        if (options.skip &amp;&amp; options.skip(req)) {
+            return next();
+        }
+        
+        const start = Date.now();
+        const method = req.method;
+        
+        const response = await next();
+        const duration = Date.now() - start;
+        
+        console.log(`${method} ${response.status} ${duration}ms`);
+        
+        return response;
+    };
+}
+
+// Usage
+app.use(logger({ format: &quot;dev&quot; }));
+</code></pre>
+<p><strong>Benefits</strong>:</p>
+<ul>
+<li>Built-in logging</li>
+<li>Configurable formats</li>
+<li>Performance tracking</li>
+</ul>
+<p><strong>Testing</strong>: Test logging output and options</p>
+<hr />
+<h3 id="8-cookie-parsing-utilities">8. Cookie Parsing Utilities</h3>
+<p><strong>Goal</strong>: Parse and set cookies easily.</p>
+<p><strong>Proposed implementation</strong>:</p>
+<pre><code class="language-typescript">class CookieManager {
+    static parse(cookieHeader: string | null): Map&lt;string, string&gt; {
+        const cookies = new Map&lt;string, string&gt;();
+        if (!cookieHeader) return cookies;
+        
+        cookieHeader.split(&quot;;&quot;).forEach(cookie =&gt; {
+            const [key, value] = cookie.trim().split(&quot;=&quot;);
+            if (key &amp;&amp; value) {
+                cookies.set(key, decodeURIComponent(value));
+            }
+        });
+        
+        return cookies;
+    }
+    
+    static serialize(name: string, value: string, options: any = {}): string {
+        let cookie = `${name}=${encodeURIComponent(value)}`;
+        
+        if (options.maxAge) {
+            cookie += `; Max-Age=${options.maxAge}`;
+        }
+        if (options.path) {
+            cookie += `; Path=${options.path}`;
+        }
+        if (options.httpOnly) {
+            cookie += &quot;; HttpOnly&quot;;
+        }
+        if (options.secure) {
+            cookie += &quot;; Secure&quot;;
+        }
+        if (options.sameSite) {
+            cookie += `; SameSite=${options.sameSite}`;
+        }
+        
+        return cookie;
+    }
+}
+
+// Add to request
+function cookieParser() {
+    return (req: any, server: any, next: any) =&gt; {
+        req.cookies = CookieManager.parse(req.headers.get(&quot;cookie&quot;));
+        return next();
+    };
+}
+</code></pre>
+<p><strong>Benefits</strong>:</p>
+<ul>
+<li>Easy cookie handling</li>
+<li>Configurable cookie attributes</li>
+<li>Standard API</li>
+</ul>
+<p><strong>Testing</strong>: Test parsing and serialization</p>
+<hr />
+<h2 id="priority-low-future-enhancements">Priority: LOW (Future Enhancements)</h2>
+<h3 id="9-rate-limiting-middleware">9. Rate Limiting Middleware</h3>
+<p><strong>Goal</strong>: Built-in rate limiting for API protection.</p>
+<p>A library-level version could expose policy options similar to the application’s existing controls. The design would need a trustworthy client identifier and bounded storage.</p>
+<pre><code class="language-typescript">interface RateLimitOptions {
+    windowMs: number;
+    max: number;
+    message?: string;
+}
+</code></pre>
+<p><strong>Testing</strong>: Test rate limit enforcement</p>
+<hr />
+<h3 id="10-session-management">10. Session Management</h3>
+<p><strong>Goal</strong>: Simple session handling with cookie or memory store.</p>
+<p><strong>Proposed implementation</strong>: Create a session middleware with storage options.</p>
+<hr />
+<h3 id="11-compression-middleware">11. Compression Middleware</h3>
+<p><strong>Goal</strong>: Gzip/Brotli compression for responses.</p>
+<p><strong>Proposed implementation</strong>: Use Bun's compression APIs when available.</p>
+<hr />
+<h3 id="12-file-upload-handling">12. File Upload Handling</h3>
+<p><strong>Goal</strong>: Handle multipart file uploads easily.</p>
+<p><strong>Proposed implementation</strong>: Parse FormData and save files.</p>
+<hr />
+<h3 id="13-template-engine-integration">13. Template Engine Integration</h3>
+<p><strong>Goal</strong>: Support for template engines (JSX, Handlebars, etc.).</p>
+<p>A renderer could use Bundana’s existing <code>plugin(fn)</code> registration hook.</p>
+<hr />
+<h3 id="14-graphql-support">14. GraphQL Support</h3>
+<p><strong>Goal</strong>: Easy GraphQL endpoint setup.</p>
+<p><strong>Proposed implementation</strong>: Integration with GraphQL libraries.</p>
+<hr />
+<h3 id="15-api-versioning-helper">15. API Versioning Helper</h3>
+<p><strong>Goal</strong>: Simple API versioning (/v1/, /v2/).</p>
+<p><strong>Proposed implementation</strong>: Prefix helper for routes.</p>
+<hr />
+<h2 id="non-feature-tasks">Non-Feature Tasks</h2>
+<h3 id="documentation">Documentation</h3>
+<ul>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Add more examples to README</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Create video tutorials</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Write blog post about architecture</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Create comparison table with other frameworks</li>
+</ul>
+<h3 id="testing">Testing</h3>
+<ul>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Add performance benchmarks</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Add load testing scenarios</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Increase code coverage to 100%</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Add integration tests with real apps</li>
+</ul>
+<h3 id="tooling">Tooling</h3>
+<ul>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Set up CI/CD pipeline</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Add linting configuration</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Set up automated releases</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Create example projects repository</li>
+</ul>
+<h3 id="community">Community</h3>
+<ul>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Create Discord/Slack channel</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Set up GitHub Discussions</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Create contribution guidelines</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Build example apps showcasing features</li>
+</ul>
+<hr />
+<h2 id="how-to-add-tasks">How to Add Tasks</h2>
+<p>When adding a new task to this backlog:</p>
+<ol>
+<li><strong>Choose priority level</strong>: HIGH, MEDIUM, or LOW</li>
+<li><strong>Write clear goal</strong>: What problem does this solve?</li>
+<li><strong>Sketch implementation</strong>: Show how it would work</li>
+<li><strong>List benefits</strong>: Why is this valuable?</li>
+<li><strong>Note testing needs</strong>: How to test it?</li>
+<li><strong>Check for breaking changes</strong>: Must be non-breaking!</li>
+</ol>
+<h2 id="task-status-tracking">Task Status Tracking</h2>
+<p>When working on a task:</p>
+<ol>
+<li>Move task details to GitHub Issues (or similar)</li>
+<li>Link the issue in this file</li>
+<li>Update status: In Progress, Completed, Blocked</li>
+<li>When completed, update relevant documentation</li>
+<li>Run full test suite</li>
+<li>Remove from this file or mark as done</li>
+</ol>
+<hr />
+<p><strong>Remember</strong>: Quality over quantity. It's better to have a few well-implemented features than many half-baked ones.</p>
+</article><div class="pager"><a href="../../../it/docs/basic-auth/" rel="prev"><small>Precedente</small>Autenticazione Basic</a></div></main></div><footer><div class="wrap"><a class="brand" href="../../../it/"><img alt class="pixel" width="46" height="43" src="../../../assets/bunsai.png"/>Bunsai</a><span>Un progetto di <a href="https://github.com/sebastianomorando">Sebastiano Morando</a></span><a href="../../../it/docs/">Documentazione</a><a href="https://github.com/sebastianomorando/bunsai/blob/main/LICENSE">Licenza MIT</a><a class="top" href="#home" aria-label="Torna su"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"></path></svg></a></div></footer></div></body>
+</html>

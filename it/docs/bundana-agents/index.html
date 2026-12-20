@@ -1,0 +1,414 @@
+<!doctype html>
+<!-- Bunsai Pages -->
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#fffdf4">
+  <title>Regole della libreria · Bunsai Docs</title>
+  <meta name="description" content="Quando modifichi Bundana, segui convenzioni, esempi e controlli della libreria insieme alle istruzioni del repository.">
+  <meta property="og:title" content="Regole della libreria · Bunsai Docs">
+  <meta property="og:description" content="Quando modifichi Bundana, segui convenzioni, esempi e controlli della libreria insieme alle istruzioni del repository.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://sebastianomorando.github.io/bunsai/it/docs/bundana-agents/">
+  <meta property="og:image" content="https://sebastianomorando.github.io/bunsai/assets/cover-it.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://sebastianomorando.github.io/bunsai/it/docs/bundana-agents/">
+  <link rel="alternate" hreflang="en" href="../../../docs/bundana-agents/">
+  <link rel="alternate" hreflang="it" href="../../../it/docs/bundana-agents/">
+  <link rel="alternate" hreflang="x-default" href="../../../docs/bundana-agents/">
+  <link rel="icon" type="image/png" href="../../../assets/bunsai.png">
+  <link rel="license" href="../../../assets/license.txt">
+  <link rel="preload" href="../../../assets/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../../assets/style.css">
+  <script type="module" src="../../../assets/client.js"></script>
+</head>
+<body><div id="home" data-doc="bundana-agents"><a class="skip" href="#main">Vai al contenuto</a><header><div class="wrap head"><a class="brand" href="../../../it/"><img alt class="pixel" width="46" height="43" src="../../../assets/bunsai.png"/>Bunsai</a><nav id="links" class><a href="../../../it/#features">Funzionalità</a><a href="../../../it/#start">Avvio rapido</a><a href="../../../it/docs/" aria-current="location">Docs</a><a href="../../../it/#faq">FAQ</a></nav><div class="actions"><a class="language" href="../../../docs/bundana-agents/" aria-label="English" title="English" hreflang="en"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0ZM2.5 12h19M12 2.5q-8 9.5 0 19 8-9.5 0-19Z"></path></svg>EN</a><a class="git" href="https://github.com/sebastianomorando/bunsai" aria-label="GitHub"><img alt src="../../../assets/github.svg" width="21" height="21"/><span>GitHub</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"></path></svg></a><button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="links"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"></path></svg></button></div></div></header><div class="reader"><aside class="guides"><button aria-controls="guides" aria-expanded="false">Documentazione<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"></path></svg></button><div id="guides" class><input type="search" value aria-label="Cerca una guida" placeholder="Cerca una guida" maxlength="100"/><div><strong>Progetto</strong><a href="../../../it/docs/">Per iniziare</a><a href="../../../it/docs/agents/">Agenti di sviluppo</a><a href="../../../it/docs/security/">Audit di sicurezza</a><a href="../../../it/docs/publishing/">GitHub Pages</a></div><div><strong>Applicazione</strong><a href="../../../it/docs/decorators/">Decoratori delle rotte</a><a href="../../../it/docs/errors/">Errori HTTP</a><a href="../../../it/docs/assets/">Libreria media</a><a href="../../../it/docs/communications/">Chat e notifiche</a></div><div><strong>Bundana</strong><a href="../../../it/docs/bundana/">API HTTP</a><a href="../../../it/docs/context/">Scelte progettuali</a><a href="../../../it/docs/bundana-agents/" aria-current="page">Regole della libreria</a><a href="../../../it/docs/basic-auth/">Autenticazione Basic</a><a href="../../../it/docs/tasks/">Attività della libreria</a></div></div></aside><aside class="contents"><button aria-controls="contents" aria-expanded="false">In questa pagina<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"></path></svg></button><div id="contents" class><strong>In questa pagina</strong><div lang="en"><a href="#project-purpose" class>Project Purpose</a><a href="#architecture-overview" class>Architecture Overview</a><a href="#how-to-run-tests" class>How to Run Tests</a><a href="#how-to-add-routesmiddlewares" class>How to Add Routes/Middlewares</a><a href="#coding-style-rules" class>Coding Style Rules</a><a href="#definition-of-done-for-prs" class>Definition of &quot;Done&quot; for PRs</a><a href="#common-tasks" class>Common Tasks</a><a href="#testing-guidelines" class>Testing Guidelines</a><a href="#debugging-tips" class>Debugging Tips</a><a href="#release-checklist" class>Release Checklist</a><a href="#mandatory-security-review" class>Mandatory Security Review</a><a href="#questions-for-future-contributors" class>Questions for Future Contributors</a><a href="#resources" class>Resources</a></div></div></aside><main id="main"><div class="breadcrumb"><a href="../../../it/docs/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v14q-4-3-10-1V5q6-2 10 1 4-3 10-1v14q-6-2-10 1"></path></svg>Documentazione</a> / Bundana</div><h1>Regole della libreria</h1><p class="abstract">Quando modifichi Bundana, segui convenzioni, esempi e controlli della libreria insieme alle istruzioni del repository.</p><div class="source"><a href="https://github.com/sebastianomorando/bunsai/blob/main/lib/AGENTS.md">lib/AGENTS.md<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"></path></svg></a><span>English</span></div><article class="prose" id="doc-body" lang="en"><p>This document provides guidance for AI coding agents working on Bundana, the HTTP layer in Bunsai. The <a href="../../../it/docs/agents/">repository instructions</a> also apply.</p>
+<h2 id="project-purpose">Project Purpose</h2>
+<p>Bundana 🧣 — a lightweight express-style layer for Bun</p>
+<p>It provides:</p>
+<ul>
+<li>A familiar Express-style API (get, post, put, patch, delete)</li>
+<li>Middleware composition with <code>next()</code> pattern</li>
+<li>Integration with Bun's native routing system</li>
+<li>WebSocket support through Bun's pub/sub</li>
+<li>Static file serving and bundling capabilities</li>
+<li>Plugin system for extensibility</li>
+</ul>
+<p><strong>Goal</strong>: Provide a minimal abstraction over Bun.serve() while maintaining the ergonomics of Express.js, without adding bloat or unnecessary abstractions.</p>
+<h2 id="architecture-overview">Architecture Overview</h2>
+<h3 id="core-components">Core Components</h3>
+<ol>
+<li>
+<p><strong>Bundana Class</strong> (<code>lib/Bundana.ts</code>)</p>
+<ul>
+<li>Main entry point for the framework</li>
+<li>Generic type parameter for WebSocket data: <code>Bundana&lt;WebSocketData&gt;</code></li>
+<li>Stores routes in <code>routes</code> object compatible with <code>Bun.serve()</code></li>
+<li>Manages middleware composition and error handling</li>
+</ul>
+</li>
+<li>
+<p><strong>Route Registration</strong></p>
+<ul>
+<li>Routes stored in format: <code>{ &quot;/path&quot;: { GET: handler, POST: handler } }</code></li>
+<li>Methods include <code>get()</code>, <code>post()</code>, <code>put()</code>, <code>patch()</code>, <code>delete()</code> and <code>add()</code> for all supported methods including <code>OPTIONS</code></li>
+<li>Handlers receive <code>(req, server)</code> and return a <code>Response</code> or <code>Promise&lt;Response&gt;</code></li>
+<li>After <code>listen()</code>, both <code>add()</code> and <code>static()</code> reload the server's routes</li>
+<li><code>plugin(fn)</code> immediately calls the function with the current instance</li>
+</ul>
+</li>
+<li>
+<p><strong>Middleware System</strong></p>
+<ul>
+<li>Global middleware: <code>app.use(middleware)</code> - stored in <code>middlewares[]</code></li>
+<li>Per-route middleware: passed as 3rd parameter to route methods</li>
+<li>Middleware composition via <code>compose()</code> method</li>
+<li>Each middleware receives <code>(req, server, next)</code> and can return a response or a promise</li>
+<li><code>add()</code> copies the current global middleware first, then appends per-route middleware</li>
+<li>Native <code>static()</code> and <code>bundle()</code> routes bypass this chain</li>
+</ul>
+</li>
+<li>
+<p><strong>Error Handling</strong></p>
+<ul>
+<li>Uncaught handler and middleware errors propagate to the <code>Bun.serve()</code> error hook</li>
+<li><code>listen()</code> installs <code>app.errorHandler</code>. Set a custom handler before starting the server.</li>
+<li>The default logs the error and returns 404 for <code>ENOENT</code> or 500 otherwise</li>
+<li>Calling <code>next()</code> multiple times throws error</li>
+</ul>
+</li>
+<li>
+<p><strong>Static Files &amp; Build</strong></p>
+<ul>
+<li><code>static(path, route)</code>: Passes Bun's native <code>{ dir, statCache? }</code> directory route to <code>Bun.serve()</code></li>
+<li><code>bundle(path, html)</code> registers a native HTML bundle before <code>listen()</code></li>
+<li><code>build(entrypoint, options)</code> stores the first build output in <code>artifacts[entrypoint]</code> and serves it via a GET route</li>
+</ul>
+</li>
+<li>
+<p><strong>WebSocket Support</strong></p>
+<ul>
+<li>Set handler via <code>setWebSocket(handler)</code></li>
+<li>Publish messages via <code>send(room, message)</code></li>
+<li>WebSocket handler passed to <code>Bun.serve()</code> options</li>
+</ul>
+</li>
+</ol>
+<h3 id="file-structure">File Structure</h3>
+<pre><code>bunsai/
+├── lib/
+│   ├── AGENTS.md                # This file
+│   ├── BASICAUTH.md             # HTTP Basic authentication
+│   ├── BasicAuthMiddleware.ts
+│   ├── Bundana.ts               # Main framework class
+│   ├── CONTEXT.md               # Design decisions and limitations
+│   ├── README.md                # API and examples
+│   ├── TASKS.md                 # Bundana backlog
+│   └── tests/
+│       ├── basicauth.test.ts
+│       └── bundana.test.ts
+├── AGENTS.md                    # Repository-wide instructions
+├── SECURITY_AUDIT.md            # Security findings and residual risks
+├── index.ts
+├── package.json
+└── tsconfig.json
+</code></pre>
+<h2 id="how-to-run-tests">How to Run Tests</h2>
+<pre><code class="language-bash"># Run all tests
+bun test
+
+# Run both Bundana suites
+bun test lib/tests
+
+# Run specific test file
+bun test lib/tests/bundana.test.ts
+
+# Run with watch mode
+bun test --watch
+</code></pre>
+<p><strong>Test Requirements:</strong></p>
+<ul>
+<li>All tests MUST clean up servers: <code>server.stop(true)</code> in <code>afterEach()</code></li>
+<li>Use ephemeral ports: <code>app.listen({ port: 0 })</code></li>
+<li>Avoid timing-based assertions (no <code>setTimeout</code> unless necessary)</li>
+<li>Integration tests should use actual HTTP requests with <code>fetch()</code></li>
+</ul>
+<h2 id="how-to-add-routesmiddlewares">How to Add Routes/Middlewares</h2>
+<h3 id="adding-a-route">Adding a Route</h3>
+<pre><code class="language-typescript">// In Bundana.ts, no changes needed - routes are added by users
+
+// Usage example:
+app.get(&quot;/new-route&quot;, (req, server) =&gt; {
+    return new Response(&quot;Hello&quot;);
+});
+</code></pre>
+<h3 id="adding-global-middleware">Adding Global Middleware</h3>
+<pre><code class="language-typescript">// Users call app.use()
+app.use((req, server, next) =&gt; {
+    console.log(req.method);
+    return next();
+});
+</code></pre>
+<h3 id="adding-features-to-framework">Adding Features to Framework</h3>
+<p>When adding new methods to <code>Bundana</code>:</p>
+<ol>
+<li><strong>Add the method</strong> to the class</li>
+<li><strong>Write tests first</strong> in <code>lib/tests/bundana.test.ts</code></li>
+<li><strong>Update type definitions</strong> if needed</li>
+<li><strong>Document in</strong> <code>lib/README.md</code></li>
+<li><strong>Update TASKS.md</strong> if this was a planned feature</li>
+<li><strong>Update CONTEXT.md</strong> if this changes design decisions</li>
+</ol>
+<h2 id="coding-style-rules">Coding Style Rules</h2>
+<h3 id="typescript-standards">TypeScript Standards</h3>
+<ol>
+<li>
+<p><strong>No <code>any</code> types</strong> unless absolutely necessary</p>
+<ul>
+<li>Use generics or proper type definitions</li>
+<li>Exception: When interfacing with untyped external APIs</li>
+</ul>
+</li>
+<li>
+<p><strong>Explicit return types</strong> for public methods</p>
+<pre><code class="language-typescript">get(path: string, handler: Handler&lt;T&gt;): void
+</code></pre>
+</li>
+<li>
+<p><strong>Generic type parameters</strong> for extensibility</p>
+<pre><code class="language-typescript">class Bundana&lt;WebSocketData&gt; { ... }
+</code></pre>
+</li>
+<li>
+<p><strong>Private methods</strong> prefixed with <code>private</code> keyword</p>
+<pre><code class="language-typescript">private compose(handler, middlewares): Handler&lt;T&gt; { ... }
+</code></pre>
+</li>
+</ol>
+<h3 id="naming-conventions">Naming Conventions</h3>
+<ul>
+<li><strong>Classes</strong>: PascalCase (<code>Bundana</code>)</li>
+<li><strong>Methods</strong>: camelCase (<code>setWebSocket</code>, <code>errorHandler</code>)</li>
+<li><strong>Types</strong>: PascalCase (<code>Handler</code>, <code>Middleware</code>)</li>
+<li><strong>Variables</strong>: camelCase (<code>middlewares</code>, <code>routes</code>)</li>
+<li><strong>Constants</strong>: UPPER_SNAKE_CASE if truly constant</li>
+</ul>
+<h3 id="code-organization">Code Organization</h3>
+<ol>
+<li><strong>Type definitions</strong> at the top of the file</li>
+<li><strong>Class properties</strong> declared before constructor</li>
+<li><strong>Public methods</strong> before private methods</li>
+<li><strong>Group related methods</strong> (e.g., all HTTP verbs together)</li>
+</ol>
+<h3 id="documentation">Documentation</h3>
+<ul>
+<li><strong>TSDoc comments</strong> for public APIs</li>
+<li><strong>Inline comments</strong> for complex logic only</li>
+<li><strong>Examples</strong> in README for each feature</li>
+<li><strong>Tests as documentation</strong> - they show how to use the API</li>
+</ul>
+<h2 id="definition-of-done-for-prs">Definition of &quot;Done&quot; for PRs</h2>
+<p>A pull request is considered complete when:</p>
+<h3 id="1-code-quality">1. Code Quality</h3>
+<ul>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>TypeScript compiles without errors</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>No <code>any</code> types introduced (unless justified)</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Follows project naming conventions</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Code is readable and well-structured</li>
+</ul>
+<h3 id="2-testing">2. Testing</h3>
+<ul>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>All existing tests pass: <code>bun test</code></li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>New tests written for new features</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Edge cases covered</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Tests use proper cleanup (server.stop)</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>No flaky tests (timing-dependent)</li>
+</ul>
+<h3 id="3-documentation">3. Documentation</h3>
+<ul>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled><code>lib/README.md</code> updated with examples</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>TSDoc comments added for new public methods</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled><code>CONTEXT.md</code> updated if design changes</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled><code>TASKS.md</code> updated (mark as done or remove)</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled><code>AGENTS.md</code> updated if workflow changes</li>
+</ul>
+<h3 id="4-compatibility">4. Compatibility</h3>
+<ul>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>No breaking changes to public API</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>If breaking changes necessary:
+<ul>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Provide backward-compatible aliases</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Document migration path</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Version bump planned (semantic versioning)</li>
+</ul>
+</li>
+</ul>
+<h3 id="5-performance">5. Performance</h3>
+<ul>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>No significant performance regressions</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Minimal overhead added (measure if unsure)</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Memory leaks checked (especially for servers)</li>
+</ul>
+<h3 id="6-integration">6. Integration</h3>
+<ul>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Works with existing examples</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Hot reload still functions</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>WebSocket support unaffected (if present)</li>
+</ul>
+<h2 id="common-tasks">Common Tasks</h2>
+<h3 id="adding-a-new-http-method">Adding a New HTTP Method</h3>
+<p>Check <code>HttpMethod</code> first. <code>PUT</code> already has a shortcut and <code>OPTIONS</code> is available via <code>add()</code>. Follow the pattern in <code>put()</code> when adding a shortcut so it uses the same middleware composition and route reload logic.</p>
+<pre><code class="language-typescript">app.add(&quot;OPTIONS&quot;, &quot;/status&quot;, () =&gt; new Response(null, { status: 204 }));
+</code></pre>
+<h3 id="adding-a-utility-method">Adding a Utility Method</h3>
+<pre><code class="language-typescript">// Example: Adding a json() helper
+json(path: string, data: unknown): void {
+    this.get(path, () =&gt; Response.json(data));
+}
+</code></pre>
+<h3 id="adding-middleware">Adding Middleware</h3>
+<p>Create reusable middleware functions:</p>
+<pre><code class="language-typescript">import type { Middleware } from &quot;./Bundana&quot;;
+
+export const noStore: Middleware&lt;unknown&gt; = async (req, server, next) =&gt; {
+    const response = await next();
+    response.headers.set(&quot;Cache-Control&quot;, &quot;no-store&quot;);
+    return response;
+};
+</code></pre>
+<h2 id="testing-guidelines">Testing Guidelines</h2>
+<h3 id="test-structure">Test Structure</h3>
+<pre><code class="language-typescript">describe(&quot;Feature Name&quot;, () =&gt; {
+    let app: Bundana&lt;unknown&gt;;
+    let server: Bun.Server&lt;unknown&gt; | null = null;
+    
+    beforeEach(() =&gt; {
+        app = new Bundana();
+    });
+    
+    afterEach(async () =&gt; {
+        if (server) {
+            server.stop(true);
+            server = null;
+        }
+    });
+    
+    it(&quot;should do something&quot;, async () =&gt; {
+        app.get(&quot;/test&quot;, () =&gt; new Response(&quot;OK&quot;));
+        server = app.listen({ port: 0 });
+        const port = server.port;
+        
+        const res = await fetch(`http://localhost:${port}/test`);
+        expect(res.status).toBe(200);
+    });
+});
+</code></pre>
+<h3 id="what-to-test">What to Test</h3>
+<ol>
+<li><strong>Happy paths</strong> - normal usage</li>
+<li><strong>Error cases</strong> - invalid input, errors thrown</li>
+<li><strong>Edge cases</strong> - empty data, null, undefined</li>
+<li><strong>Integration</strong> - multiple features working together</li>
+<li><strong>Middleware order</strong> - composition works correctly</li>
+<li><strong>Async behavior</strong> - promises resolve correctly</li>
+</ol>
+<h3 id="what-not-to-test">What NOT to Test</h3>
+<ul>
+<li>Internal Bun.serve() behavior (trust Bun)</li>
+<li>Standard Response/Request objects (trust Web APIs)</li>
+<li>Third-party libraries (trust their tests)</li>
+</ul>
+<h2 id="debugging-tips">Debugging Tips</h2>
+<h3 id="common-issues">Common Issues</h3>
+<ol>
+<li>
+<p><strong>Port already in use</strong></p>
+<ul>
+<li>Ensure <code>server.stop(true)</code> called in tests</li>
+<li>Use <code>port: 0</code> for ephemeral ports</li>
+</ul>
+</li>
+<li>
+<p><strong>Routes not responding</strong></p>
+<ul>
+<li>Check route is registered before server starts</li>
+<li>Verify <code>Bun.serve()</code> has routes object</li>
+</ul>
+</li>
+<li>
+<p><strong>Middleware not running</strong></p>
+<ul>
+<li>Check that global middleware is registered before the route and that <code>next()</code> is called</li>
+<li>Verify the route uses <code>add()</code> or one of its shortcuts. Native directory and HTML routes bypass middleware.</li>
+</ul>
+</li>
+<li>
+<p><strong>TypeScript errors</strong></p>
+<ul>
+<li>Check generic type parameters match</li>
+<li>Verify Handler/Middleware signatures</li>
+</ul>
+</li>
+</ol>
+<h3 id="useful-debug-commands">Useful Debug Commands</h3>
+<pre><code class="language-bash"># Check TypeScript compilation
+bun run typecheck
+
+# Run single test
+bun test lib/tests --test-name-pattern &quot;should register and respond to GET route&quot;
+
+# Run with verbose output
+bun test --verbose
+
+# Check Bun version
+bun --version
+</code></pre>
+<h2 id="release-checklist">Release Checklist</h2>
+<p>Before releasing a new version:</p>
+<ol>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>All tests pass</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Documentation updated</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>CHANGELOG.md updated (if exists)</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Version bumped in package.json</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Git tag created</li>
+<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled>Breaking changes documented</li>
+</ol>
+<h2 id="mandatory-security-review">Mandatory Security Review</h2>
+<p>After adding or changing any feature, perform a security review proportionate to the affected surface before considering the work complete.</p>
+<p>At minimum, verify when applicable:</p>
+<ol>
+<li>Authentication, authorization, and tenant/user data isolation</li>
+<li>Input validation and size limits, output serialization, and sensitive-data exposure</li>
+<li>Session, cookie, token, password, secret, and logging behavior</li>
+<li>Injection, XSS, CSRF, path traversal, SSRF, filesystem, and network risks</li>
+<li>Brute force and unbounded CPU, memory, storage, or external-service consumption</li>
+<li>Safe error handling and concurrent-request behavior</li>
+<li>Dependency advisories with <code>bun audit</code> whenever <code>package.json</code> or <code>bun.lock</code> changes</li>
+</ol>
+<p>Add regression tests for security controls introduced by the feature. Record any accepted or deployment-dependent residual risk in <code>SECURITY_AUDIT.md</code> or the relevant documentation.</p>
+<h2 id="questions-for-future-contributors">Questions for Future Contributors</h2>
+<p>When making changes, ask yourself:</p>
+<ol>
+<li><strong>Does this add value?</strong> - Is this feature really needed?</li>
+<li><strong>Is this Bun-native?</strong> - Does it leverage Bun's capabilities?</li>
+<li><strong>Does this add bloat?</strong> - Can we achieve the same with less code?</li>
+<li><strong>Is this testable?</strong> - Can we write deterministic tests?</li>
+<li><strong>Is this documented?</strong> - Will users understand how to use it?</li>
+<li><strong>Is this breaking?</strong> - Do we need migration docs?</li>
+</ol>
+<h2 id="resources">Resources</h2>
+<ul>
+<li><a href="https://bun.sh/docs">Bun Documentation</a></li>
+<li><a href="https://bun.sh/docs/api/http">Bun.serve() API</a></li>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API">Web Fetch API</a></li>
+<li><a href="https://www.typescriptlang.org/docs/handbook/intro.html">TypeScript Handbook</a></li>
+</ul>
+<hr />
+<p><strong>Remember</strong>: Keep it simple, keep it fast, keep it Bun-native!</p>
+</article><div class="pager"><a href="../../../it/docs/context/" rel="prev"><small>Precedente</small>Scelte progettuali</a><a href="../../../it/docs/basic-auth/" rel="next"><small>Successiva</small>Autenticazione Basic</a></div></main></div><footer><div class="wrap"><a class="brand" href="../../../it/"><img alt class="pixel" width="46" height="43" src="../../../assets/bunsai.png"/>Bunsai</a><span>Un progetto di <a href="https://github.com/sebastianomorando">Sebastiano Morando</a></span><a href="../../../it/docs/">Documentazione</a><a href="https://github.com/sebastianomorando/bunsai/blob/main/LICENSE">Licenza MIT</a><a class="top" href="#home" aria-label="Torna su"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"></path></svg></a></div></footer></div></body>
+</html>

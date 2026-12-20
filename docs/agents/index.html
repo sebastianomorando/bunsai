@@ -1,0 +1,59 @@
+<!doctype html>
+<!-- Bunsai Pages -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#fffdf4">
+  <title>Coding agents · Bunsai Docs</title>
+  <meta name="description" content="The repository instructions define the frontend stack and require a security review before a new or changed feature is considered complete.">
+  <meta property="og:title" content="Coding agents · Bunsai Docs">
+  <meta property="og:description" content="The repository instructions define the frontend stack and require a security review before a new or changed feature is considered complete.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://sebastianomorando.github.io/bunsai/docs/agents/">
+  <meta property="og:image" content="https://sebastianomorando.github.io/bunsai/assets/cover-en.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://sebastianomorando.github.io/bunsai/docs/agents/">
+  <link rel="alternate" hreflang="en" href="../../docs/agents/">
+  <link rel="alternate" hreflang="it" href="../../it/docs/agents/">
+  <link rel="alternate" hreflang="x-default" href="../../docs/agents/">
+  <link rel="icon" type="image/png" href="../../assets/bunsai.png">
+  <link rel="license" href="../../assets/license.txt">
+  <link rel="preload" href="../../assets/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <script type="module" src="../../assets/client.js"></script>
+</head>
+<body><div id="home" data-doc="agents"><a class="skip" href="#main">Skip to content</a><header><div class="wrap head"><a class="brand" href="../../"><img alt class="pixel" width="46" height="43" src="../../assets/bunsai.png"/>Bunsai</a><nav id="links" class><a href="../../#features">Features</a><a href="../../#start">Quick start</a><a href="../../docs/" aria-current="location">Docs</a><a href="../../#faq">FAQ</a></nav><div class="actions"><a class="language" href="../../it/docs/agents/" aria-label="Italiano" title="Italiano" hreflang="it"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0ZM2.5 12h19M12 2.5q-8 9.5 0 19 8-9.5 0-19Z"></path></svg>IT</a><a class="git" href="https://github.com/sebastianomorando/bunsai" aria-label="GitHub"><img alt src="../../assets/github.svg" width="21" height="21"/><span>GitHub</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"></path></svg></a><button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="links"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"></path></svg></button></div></div></header><div class="reader"><aside class="guides"><button aria-controls="guides" aria-expanded="false">Documentation<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"></path></svg></button><div id="guides" class><input type="search" value aria-label="Find a guide" placeholder="Find a guide" maxlength="100"/><div><strong>Project</strong><a href="../../docs/">Getting started</a><a href="../../docs/agents/" aria-current="page">Coding agents</a><a href="../../docs/security/">Security audit</a><a href="../../docs/publishing/">GitHub Pages</a></div><div><strong>Application</strong><a href="../../docs/decorators/">Route decorators</a><a href="../../docs/errors/">HTTP errors</a><a href="../../docs/assets/">Media library</a><a href="../../docs/communications/">Chat and notifications</a></div><div><strong>Bundana</strong><a href="../../docs/bundana/">HTTP API</a><a href="../../docs/context/">Design decisions</a><a href="../../docs/bundana-agents/">Library guidelines</a><a href="../../docs/basic-auth/">Basic authentication</a><a href="../../docs/tasks/">Library backlog</a></div></div></aside><aside class="contents"><button aria-controls="contents" aria-expanded="false">On this page<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"></path></svg></button><div id="contents" class><strong>On this page</strong><div lang="en"><a href="#required-frontend-stack" class>Required frontend stack</a><a href="#frontend-conventions" class>Frontend conventions</a><a href="#required-security-review" class>Required security review</a></div></div></aside><main id="main"><div class="breadcrumb"><a href="../../docs/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v14q-4-3-10-1V5q6-2 10 1 4-3 10-1v14q-6-2-10 1"></path></svg>Documentation</a> / Project</div><h1>Coding agents</h1><p class="abstract">The repository instructions define the frontend stack and require a security review before a new or changed feature is considered complete.</p><div class="source"><a href="https://github.com/sebastianomorando/bunsai/blob/main/site/en/agents.md">site/en/agents.md<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"></path></svg></a><a href="../../it/docs/agents/" hreflang="it">Italian original · AGENTS.md<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg></a></div><article class="prose" id="doc-body" lang="en"><p>These instructions apply to coding agents working in this repository.</p>
+<h2 id="required-frontend-stack">Required frontend stack</h2>
+<p>Use these technologies for all frontend code.</p>
+<ul>
+<li>Use <code>preact</code> for UI components.</li>
+<li>Keep shared reactive state in <code>@preact/signals</code>.</li>
+<li>Use <code>preact-iso</code> for client-side routing.</li>
+</ul>
+<h2 id="frontend-conventions">Frontend conventions</h2>
+<ul>
+<li>Do not introduce other routers or state managers such as React Router, Zustand or Redux.</li>
+<li>Connect new pages to the <code>preact-iso</code> router.</li>
+<li>Keep global application state in signals. Use <code>signal</code> and, where appropriate, <code>computed</code>.</li>
+<li>Route API calls through shared helpers and handle errors for users.</li>
+</ul>
+<h2 id="required-security-review">Required security review</h2>
+<p>After adding or changing a feature, always review the security of the affected areas before considering the work complete. Match the scope of the review to the change.</p>
+<p>Cover at least the following points.</p>
+<ul>
+<li>Check authentication, authorization and data isolation between users.</li>
+<li>Validate and limit inputs. Check output serialization and ensure that responses and logs do not expose sensitive data.</li>
+<li>Review how the application handles sessions, cookies, tokens, passwords and secrets.</li>
+<li>Consider SQL injection, XSS, CSRF, path traversal, SSRF and misuse of the filesystem or network where relevant.</li>
+<li>Check for brute force attacks and unbounded use of CPU, memory, storage or external services.</li>
+<li>Check that the application handles errors and concurrent operations safely.</li>
+<li>Review new and updated dependencies. Run <code>bun audit</code> whenever <code>package.json</code> or <code>bun.lock</code> changes.</li>
+</ul>
+<p>Add regression tests for new security controls. Explicitly document any known or deployment-dependent risks in <a href="../../docs/security/"><code>SECURITY_AUDIT.md</code></a> or the relevant documentation.</p>
+</article><div class="pager"><a href="../../docs/" rel="prev"><small>Previous</small>Getting started</a><a href="../../docs/security/" rel="next"><small>Next</small>Security audit</a></div></main></div><footer><div class="wrap"><a class="brand" href="../../"><img alt class="pixel" width="46" height="43" src="../../assets/bunsai.png"/>Bunsai</a><span>A project by <a href="https://github.com/sebastianomorando">Sebastiano Morando</a></span><a href="../../docs/">Documentation</a><a href="https://github.com/sebastianomorando/bunsai/blob/main/LICENSE">MIT license</a><a class="top" href="#home" aria-label="Back to top"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"></path></svg></a></div></footer></div></body>
+</html>

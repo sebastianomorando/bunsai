@@ -1,0 +1,77 @@
+<!doctype html>
+<!-- Bunsai Pages -->
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#fffdf4">
+  <title>Errori HTTP · Bunsai Docs</title>
+  <meta name="description" content="Scopri quali dettagli arrivano al client, cosa finisce nei log e come gli errori del database diventano risposte HTTP.">
+  <meta property="og:title" content="Errori HTTP · Bunsai Docs">
+  <meta property="og:description" content="Scopri quali dettagli arrivano al client, cosa finisce nei log e come gli errori del database diventano risposte HTTP.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://sebastianomorando.github.io/bunsai/it/docs/errors/">
+  <meta property="og:image" content="https://sebastianomorando.github.io/bunsai/assets/cover-it.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://sebastianomorando.github.io/bunsai/it/docs/errors/">
+  <link rel="alternate" hreflang="en" href="../../../docs/errors/">
+  <link rel="alternate" hreflang="it" href="../../../it/docs/errors/">
+  <link rel="alternate" hreflang="x-default" href="../../../docs/errors/">
+  <link rel="icon" type="image/png" href="../../../assets/bunsai.png">
+  <link rel="license" href="../../../assets/license.txt">
+  <link rel="preload" href="../../../assets/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../../assets/style.css">
+  <script type="module" src="../../../assets/client.js"></script>
+</head>
+<body><div id="home" data-doc="errors"><a class="skip" href="#main">Vai al contenuto</a><header><div class="wrap head"><a class="brand" href="../../../it/"><img alt class="pixel" width="46" height="43" src="../../../assets/bunsai.png"/>Bunsai</a><nav id="links" class><a href="../../../it/#features">Funzionalità</a><a href="../../../it/#start">Avvio rapido</a><a href="../../../it/docs/" aria-current="location">Docs</a><a href="../../../it/#faq">FAQ</a></nav><div class="actions"><a class="language" href="../../../docs/errors/" aria-label="English" title="English" hreflang="en"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0ZM2.5 12h19M12 2.5q-8 9.5 0 19 8-9.5 0-19Z"></path></svg>EN</a><a class="git" href="https://github.com/sebastianomorando/bunsai" aria-label="GitHub"><img alt src="../../../assets/github.svg" width="21" height="21"/><span>GitHub</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"></path></svg></a><button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="links"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"></path></svg></button></div></div></header><div class="reader"><aside class="guides"><button aria-controls="guides" aria-expanded="false">Documentazione<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"></path></svg></button><div id="guides" class><input type="search" value aria-label="Cerca una guida" placeholder="Cerca una guida" maxlength="100"/><div><strong>Progetto</strong><a href="../../../it/docs/">Per iniziare</a><a href="../../../it/docs/agents/">Agenti di sviluppo</a><a href="../../../it/docs/security/">Audit di sicurezza</a><a href="../../../it/docs/publishing/">GitHub Pages</a></div><div><strong>Applicazione</strong><a href="../../../it/docs/decorators/">Decoratori delle rotte</a><a href="../../../it/docs/errors/" aria-current="page">Errori HTTP</a><a href="../../../it/docs/assets/">Libreria media</a><a href="../../../it/docs/communications/">Chat e notifiche</a></div><div><strong>Bundana</strong><a href="../../../it/docs/bundana/">API HTTP</a><a href="../../../it/docs/context/">Scelte progettuali</a><a href="../../../it/docs/bundana-agents/">Regole della libreria</a><a href="../../../it/docs/basic-auth/">Autenticazione Basic</a><a href="../../../it/docs/tasks/">Attività della libreria</a></div></div></aside><aside class="contents"><button aria-controls="contents" aria-expanded="false">In questa pagina<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"></path></svg></button><div id="contents" class><strong>In questa pagina</strong><div lang="it"><a href="#errori-applicativi" class>Errori applicativi</a><a href="#errori-tecnici-e-database-occupato" class>Errori tecnici e database occupato</a><a href="#dati-visibili-al-client-e-nei-log" class>Dati visibili al client e nei log</a><a href="#verifiche" class>Verifiche</a></div></div></aside><main id="main"><div class="breadcrumb"><a href="../../../it/docs/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v14q-4-3-10-1V5q6-2 10 1 4-3 10-1v14q-6-2-10 1"></path></svg>Documentazione</a> / Applicazione</div><h1>Errori HTTP</h1><p class="abstract">Scopri quali dettagli arrivano al client, cosa finisce nei log e come gli errori del database diventano risposte HTTP.</p><div class="source"><a href="https://github.com/sebastianomorando/bunsai/blob/main/server/ERRORS.md">server/ERRORS.md<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"></path></svg></a><span>Italiano</span></div><article class="prose" id="doc-body" lang="it"><p>Gli handler creati da <code>registerClassRoutes</code> e <code>registerMethodRoutes</code> passano a <code>errorToResponse</code> gli errori sollevati da guardie, binder, metodo e serializzatore. I middleware, compresi quelli aggiunti con <code>@Use</code>, vengono eseguiti all'esterno di questo blocco. Per le route scritte a mano, richiama la funzione esplicitamente se vuoi lo stesso formato.</p>
+<p>La conversione è in <code>server/errors.ts</code>. Per l'ordine di esecuzione vedi la <a href="../../../it/docs/decorators/">guida ai decorator</a>.</p>
+<h2 id="errori-applicativi">Errori applicativi</h2>
+<p>Le classi seguenti estendono <code>HttpError</code>. La tabella riporta i codici predefiniti, che puoi personalizzare tramite <code>options.code</code>.</p>
+<table>
+<thead>
+<tr><th>Classe</th><th>HTTP</th><th>Codice</th><th>Quando usarla</th></tr>
+</thead>
+<tbody>
+<tr><td><code>BadRequestError</code></td><td>400</td><td><code>BAD_REQUEST</code></td><td>Richiesta malformata</td></tr>
+<tr><td><code>NotAuthenticatedError</code></td><td>401</td><td><code>NOT_AUTHENTICATED</code></td><td>Sessione assente o credenziali non valide</td></tr>
+<tr><td><code>NotAuthorizedError</code></td><td>403</td><td><code>NOT_AUTHORIZED</code></td><td>Permessi insufficienti</td></tr>
+<tr><td><code>NotFoundError</code></td><td>404</td><td><code>NOT_FOUND</code></td><td>Risorsa assente</td></tr>
+<tr><td><code>ConflictError</code></td><td>409</td><td><code>CONFLICT</code></td><td>Stato incompatibile o vincolo di unicità</td></tr>
+<tr><td><code>ValidationError</code></td><td>422</td><td><code>VALIDATION_ERROR</code></td><td>Valore non ammesso</td></tr>
+<tr><td><code>RateLimitError</code></td><td>429</td><td><code>RATE_LIMITED</code></td><td>Troppe richieste</td></tr>
+<tr><td><code>StorageQuotaError</code></td><td>507</td><td><code>STORAGE_QUOTA_EXCEEDED</code></td><td>Quota esaurita, ad esempio per la cache delle immagini</td></tr>
+</tbody>
+</table>
+<p><code>errorToResponse</code> conserva lo stato HTTP e gli eventuali header di <code>HttpError</code>. Il corpo JSON contiene <code>error</code> e <code>code</code>, più <code>details</code> se presenti. Quando il numero di richieste supera la soglia, <code>enforceRateLimit</code> solleva un <code>RateLimitError</code>. La risposta include l'header <code>Retry-After</code> in secondi e un corpo come questo.</p>
+<pre><code class="language-json">{
+  &quot;error&quot;: &quot;Troppe richieste, riprova più tardi&quot;,
+  &quot;code&quot;: &quot;RATE_LIMITED&quot;,
+  &quot;details&quot;: { &quot;retryAfterSeconds&quot;: 30 }
+}
+</code></pre>
+<h2 id="errori-tecnici-e-database-occupato">Errori tecnici e database occupato</h2>
+<ul>
+<li>Un <code>SyntaxError</code> produce <code>400 BAD_REQUEST</code> con il messaggio <code>Invalid JSON body</code>. La conversione vale anche se l'eccezione proviene da un'altra operazione.</li>
+<li>Se arriva direttamente un <code>SQL.SQLiteError</code> con codice che inizia per <code>SQLITE_BUSY</code> o <code>SQLITE_LOCKED</code>, la risposta è <code>503 DATABASE_BUSY</code> con <code>Retry-After: 2</code>.</li>
+<li>Gli altri <code>SQL.SQLError</code> producono <code>500 INTERNAL_SERVER_ERROR</code>. Il messaggio originale del driver viene sostituito prima di scrivere il log e di creare la risposta.</li>
+<li>Gli altri errori non tipizzati producono <code>500 INTERNAL_SERVER_ERROR</code> con un messaggio generico per il client.</li>
+</ul>
+<p>Alcuni handler traducono l'errore prima di passarlo a <code>errorToResponse</code>. Ad esempio, il pannello database in <code>server/databaseAdmin.ts</code> usa <code>409 DATABASE_BUSY</code> per alcuni conflitti e timeout e <code>503 DATABASE_BUSY</code> se ci sono già quattro operazioni attive. Il client deve controllare anche lo stato HTTP e la presenza di <code>Retry-After</code>.</p>
+<h2 id="dati-visibili-al-client-e-nei-log">Dati visibili al client e nei log</h2>
+<p><strong>Tratta ogni campo di <code>HttpError</code> inviato al client come pubblico.</strong> La conversione restituisce il messaggio e gli eventuali <code>details</code> anche per gli errori 5xx e con <code>expose: false</code>. Usa testi controllati e limita i dettagli ai campi necessari. Evita di inoltrare eccezioni interne o valori ricevuti dall'utente.</p>
+<pre><code class="language-ts">import { ValidationError } from &quot;./errors&quot;;
+
+throw new ValidationError(&quot;Nome utente non valido&quot;, {
+  details: { field: &quot;username&quot; },
+});
+</code></pre>
+<p>Il logger di <code>errorToResponse</code> salta gli <code>HttpError</code> con stato 429. Per gli altri <code>HttpError</code> registra codice, stato e messaggio. Gli handler dei decorator aggiungono metodo, <strong>URL completo con query string</strong>, percorso della route e nome del metodo. Evita token e segreti negli URL e nei messaggi. Per i rischi delle route esistenti consulta l'<a href="../../../it/docs/security/">audit di sicurezza</a>.</p>
+<p>Le eccezioni non tipizzate possono finire integralmente nel log, anche quando il client vede solo il messaggio generico. Il logger le etichetta come 500 prima della conversione di <code>SyntaxError</code> in 400. La sostituzione dei messaggi SQL riguarda le istanze di <code>SQL.SQLError</code> passate direttamente alla funzione.</p>
+<h2 id="verifiche">Verifiche</h2>
+<p><code>bun test server/decorators.test.ts server/rateLimit.test.ts</code> verifica la conversione degli errori e il comportamento del limite di richieste. <code>bun run test:sqlite</code> include un controllo che i dettagli diagnostici del driver SQLite non compaiano nella risposta o nei log della route.</p>
+</article><div class="pager"><a href="../../../it/docs/decorators/" rel="prev"><small>Precedente</small>Decoratori delle rotte</a><a href="../../../it/docs/assets/" rel="next"><small>Successiva</small>Libreria media</a></div></main></div><footer><div class="wrap"><a class="brand" href="../../../it/"><img alt class="pixel" width="46" height="43" src="../../../assets/bunsai.png"/>Bunsai</a><span>Un progetto di <a href="https://github.com/sebastianomorando">Sebastiano Morando</a></span><a href="../../../it/docs/">Documentazione</a><a href="https://github.com/sebastianomorando/bunsai/blob/main/LICENSE">Licenza MIT</a><a class="top" href="#home" aria-label="Torna su"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"></path></svg></a></div></footer></div></body>
+</html>
