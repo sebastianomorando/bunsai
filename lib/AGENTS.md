@@ -1,6 +1,6 @@
 # AGENTS.md - Documentation for AI Coding Agents
 
-This document provides guidance for AI coding agents working on the Bundana project.
+This document provides guidance for AI coding agents working on Bundana, the HTTP layer in Bunsai. The [repository instructions](../AGENTS.md) also apply.
 
 ## Project Purpose
 
@@ -8,7 +8,7 @@ Bundana 🧣 — a lightweight express-style layer for Bun
 
 It provides:
 
-- A familiar Express-style API (get, post, patch, delete)
+- A familiar Express-style API (get, post, put, patch, delete)
 - Middleware composition with `next()` pattern
 - Integration with Bun's native routing system
 - WebSocket support through Bun's pub/sub
@@ -29,27 +29,29 @@ It provides:
 
 2. **Route Registration**
    - Routes stored in format: `{ "/path": { GET: handler, POST: handler } }`
-   - Methods: `get()`, `post()`, `patch()`, `delete()`, `add()`
-   - Handlers receive `(req: Bun.BunRequest, server: Bun.Server) => Response`
-   - Hot reload supported: routes can be added after `listen()` called
+   - Methods include `get()`, `post()`, `put()`, `patch()`, `delete()` and `add()` for all supported methods including `OPTIONS`
+   - Handlers receive `(req, server)` and return a `Response` or `Promise<Response>`
+   - After `listen()`, both `add()` and `static()` reload the server's routes
+   - `plugin(fn)` immediately calls the function with the current instance
 
 3. **Middleware System**
    - Global middleware: `app.use(middleware)` - stored in `middlewares[]`
    - Per-route middleware: passed as 3rd parameter to route methods
    - Middleware composition via `compose()` method
-   - Each middleware receives `(req, server, next) => Response`
-   - Global middleware runs first; per-route middleware is appended afterward
+   - Each middleware receives `(req, server, next)` and can return a response or a promise
+   - `add()` copies the current global middleware first, then appends per-route middleware
+   - Native `static()` and `bundle()` routes bypass this chain
 
 4. **Error Handling**
-   - Try-catch in `compose()` catches all handler/middleware errors
-   - If `errorHandler` is set, it processes the error
-   - Otherwise, returns `500 "Internal Server Error"`
+   - Uncaught handler and middleware errors propagate to the `Bun.serve()` error hook
+   - `listen()` installs `app.errorHandler`. Set a custom handler before starting the server.
+   - The default logs the error and returns 404 for `ENOENT` or 500 otherwise
    - Calling `next()` multiple times throws error
 
 5. **Static Files & Build**
    - `static(path, route)`: Passes Bun's native `{ dir, statCache? }` directory route to `Bun.serve()`
-   - `build(entrypoint, options)`: Bundles with `Bun.build()` and serves
-   - Build artifacts stored in `artifacts` map
+   - `bundle(path, html)` registers a native HTML bundle before `listen()`
+   - `build(entrypoint, options)` stores the first build output in `artifacts[entrypoint]` and serves it via a GET route
 
 6. **WebSocket Support**
    - Set handler via `setWebSocket(handler)`
@@ -59,16 +61,21 @@ It provides:
 ### File Structure
 
 ```
-/home/ubuntu/save-slot/
+bunsai/
 ├── lib/
+│   ├── AGENTS.md                # This file
+│   ├── BASICAUTH.md             # HTTP Basic authentication
+│   ├── BasicAuthMiddleware.ts
 │   ├── Bundana.ts               # Main framework class
-│   └── README.md                # User documentation
+│   ├── CONTEXT.md               # Design decisions and limitations
+│   ├── README.md                # API and examples
+│   ├── TASKS.md                 # Bundana backlog
 │   └── tests/
-│       └── bundana.test.ts      # Test suite (37 tests)
-├── AGENTS.md                    # This file
-├── CONTEXT.md                   # Design decisions & limitations
-├── TASKS.md                     # Future improvements backlog
-├── index.ts                     # Main application (if exists)
+│       ├── basicauth.test.ts
+│       └── bundana.test.ts
+├── AGENTS.md                    # Repository-wide instructions
+├── SECURITY_AUDIT.md            # Security findings and residual risks
+├── index.ts
 ├── package.json
 └── tsconfig.json
 ```
@@ -78,6 +85,9 @@ It provides:
 ```bash
 # Run all tests
 bun test
+
+# Run both Bundana suites
+bun test lib/tests
 
 # Run specific test file
 bun test lib/tests/bundana.test.ts
@@ -216,18 +226,17 @@ A pull request is considered complete when:
 
 ### Adding a New HTTP Method
 
+Check `HttpMethod` first. `PUT` already has a shortcut and `OPTIONS` is available via `add()`. Follow the pattern in `put()` when adding a shortcut so it uses the same middleware composition and route reload logic.
+
 ```typescript
-// Add method to Bundana class
-put(path: string, handler: Handler<WebSocketData>, middlewares?: Middleware<WebSocketData>[]) {
-    this.add("PUT", path, handler, middlewares);
-}
+app.add("OPTIONS", "/status", () => new Response(null, { status: 204 }));
 ```
 
 ### Adding a Utility Method
 
 ```typescript
 // Example: Adding a json() helper
-json(path: string, data: any) {
+json(path: string, data: unknown): void {
     this.get(path, () => Response.json(data));
 }
 ```
@@ -237,10 +246,11 @@ json(path: string, data: any) {
 Create reusable middleware functions:
 
 ```typescript
-// In a separate file: lib/middlewares.ts
-export const cors = (req: any, server: any, next: any) => {
+import type { Middleware } from "./Bundana";
+
+export const noStore: Middleware<unknown> = async (req, server, next) => {
     const response = await next();
-    response.headers.set("Access-Control-Allow-Origin", "*");
+    response.headers.set("Cache-Control", "no-store");
     return response;
 };
 ```
@@ -251,8 +261,8 @@ export const cors = (req: any, server: any, next: any) => {
 
 ```typescript
 describe("Feature Name", () => {
-    let app: Bundana<any>;
-    let server: Bun.Server | null = null;
+    let app: Bundana<unknown>;
+    let server: Bun.Server<unknown> | null = null;
     
     beforeEach(() => {
         app = new Bundana();
@@ -305,7 +315,7 @@ describe("Feature Name", () => {
 
 3. **Middleware not running**
    - Check that global middleware is registered before the route and that `next()` is called
-   - Ensure `next()` is called
+   - Verify the route uses `add()` or one of its shortcuts. Native directory and HTML routes bypass middleware.
 
 4. **TypeScript errors**
    - Check generic type parameters match
@@ -315,10 +325,10 @@ describe("Feature Name", () => {
 
 ```bash
 # Check TypeScript compilation
-bun run tsc --noEmit
+bun run typecheck
 
 # Run single test
-bun test --test-name-pattern "should register GET"
+bun test lib/tests --test-name-pattern "should register and respond to GET route"
 
 # Run with verbose output
 bun test --verbose

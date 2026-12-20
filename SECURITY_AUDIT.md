@@ -8,10 +8,11 @@ Questo documento riassume l’audit statico del repository e gli interventi appl
 
 ### Sito statico su GitHub Pages
 
-- Il sito viene generato separatamente dall’app. La build include due pagine HTML, il bundle browser, `.nojekyll` e un elenco esplicito di risorse pubbliche. Il bundle esclude le variabili d’ambiente. La pagina non richiede credenziali, cookie di sessione o chiamate alle API. La policy CSP consente script, stili, font e immagini della stessa origine e blocca connessioni e invio di moduli.
+- Il sito viene generato separatamente dall’app. La build include le home, la documentazione, il bundle browser, `.nojekyll` e un elenco esplicito di risorse pubbliche. Il bundle esclude le variabili d’ambiente. Il sito non richiede credenziali, cookie di sessione o chiamate alle API. La policy CSP consente script, stili, font e immagini della stessa origine e blocca connessioni e invio di moduli.
+- La build legge i Markdown elencati nel catalogo e rifiuta i collegamenti simbolici ai file e alle cartelle di origine. Disabilita l’HTML incorporato, rimuove le immagini e limita i link alle guide pubblicate, alla licenza, alle ancore, a HTTPS e agli esempi locali su 127.0.0.1. I test coprono URL pericolosi, link mancanti e tentativi di includere file privati.
 - L’anteprima ascolta solo su loopback e risolve i percorsi da una mappa dei file generati. I comandi della guida si possono copiare su richiesta e sono testo statico. Il sito non li esegue.
-- `bun run site:publish` invia i file a `origin/gh-pages` da un repository Git temporaneo, senza push forzato. Esclude collegamenti simbolici e file inattesi. I test usano remoti locali e verificano l’isolamento dei file di lavoro, il rifiuto di branch estranei e il mantenimento della cronologia.
-- Tutto ciò che si inserisce nei testi e nelle risorse del sito diventa pubblico, anche se la modifica non è ancora in un commit. Verificare il remoto e i contenuti prima della pubblicazione. Usare un’origine separata per il backend e i cookie dell’applicazione.
+- `bun run site:publish` invia i file a `origin/gh-pages` da un repository Git temporaneo, senza push forzato. Esclude collegamenti simbolici e file inattesi. I test usano remoti locali e verificano l’isolamento dei file di lavoro, il rifiuto di branch estranei, la protezione delle pagine manuali e il mantenimento della cronologia.
+- Tutto il materiale del sito, inclusi i Markdown selezionati e le traduzioni, diventa pubblico anche se la modifica non è ancora in un commit. Verificare il remoto e l’assenza di segreti nei contenuti prima della pubblicazione. Usare un’origine separata per il backend e i cookie dell’applicazione.
 
 ### SQLite opzionale (19 dicembre 2026)
 

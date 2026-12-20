@@ -1,6 +1,7 @@
 import { signal } from "@preact/signals";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { guide, modules, repo, setups, text, type Language } from "./content";
+import { modules, repo, setups, text, workflow, type Language } from "./content";
+import { pathFor, rootFor } from "./catalog";
 
 const icons = {
   arrow: "M5 12h14m-6-6 6 6-6 6",
@@ -14,21 +15,28 @@ const icons = {
   close: "m5 5 14 14M5 19 19 5",
   plus: "M5 12h14M12 5v14",
 };
-function Icon({ name }: { name: keyof typeof icons }) {
+export function Icon({ name }: { name: keyof typeof icons }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
     stroke-linecap="round" stroke-linejoin="round"><path d={icons[name]} /></svg>;
 }
 const stack = ["Bun", "TypeScript", "Preact", "SQLite", "PostgreSQL", "Docker"];
 type Option = keyof typeof setups;
 const selection = signal<Option>("SQLite");
-const asset = (lang: Language) => lang === "en" ? "../assets/" : "./assets/";
+const asset = (lang: Language) => rootFor(lang) + "assets/";
+type Location = { lang: Language; slug?: string };
 
-function Brand({ lang }: { lang: Language }) {
-  return <a class="brand" href="#home"><img alt="" class="pixel" width="46" height="43" src={asset(lang) + "bunsai.png"} />Bunsai</a>;
+function Brand({ lang, slug }: Location) {
+  const root = rootFor(lang, slug);
+  return <a class="brand" href={slug === undefined ? "#home" : root + pathFor(lang)}>
+    <img alt="" class="pixel" width="46" height="43" src={root + "assets/bunsai.png"} />Bunsai
+  </a>;
 }
 
-function Header({ lang }: { lang: Language }) {
+export function Header({ lang, slug }: Location) {
   const t = text[lang];
+  const root = rootFor(lang, slug);
+  const home = slug === undefined ? "" : root + pathFor(lang);
+  const other = lang === "it" ? "en" : "it";
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLButtonElement>(null);
   const links = useRef<HTMLElement>(null);
@@ -39,18 +47,19 @@ function Header({ lang }: { lang: Language }) {
     if (open && e.key === "Escape") { setOpen(false); menu.current?.focus(); }
   }} onFocusOut={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false); }}>
     <div class="wrap head">
-      <Brand lang={lang} />
+      <Brand lang={lang} slug={slug} />
       <nav ref={links} id="links" class={open ? "open" : ""} onClick={() => setOpen(false)}>
-        <a href="#features">{t.features}</a>
-        <a href="#start">{t.quick}</a>
-        <a href="#faq">FAQ</a>
+        <a href={home + "#features"}>{t.features}</a>
+        <a href={home + "#start"}>{t.quick}</a>
+        <a href={root + pathFor(lang, "")} aria-current={slug !== undefined ? "location" : undefined}>Docs</a>
+        <a href={home + "#faq"}>FAQ</a>
       </nav>
       <div class="actions">
-        <a class="language" href={lang === "it" ? "./en/" : "../"} aria-label={t.lang} title={t.lang} hrefLang={lang === "it" ? "en" : "it"}>
-          <Icon name="globe" />{lang === "it" ? "EN" : "IT"}
+        <a class="language" href={root + pathFor(other, slug)} aria-label={t.lang} title={t.lang} hrefLang={other}>
+          <Icon name="globe" />{other.toUpperCase()}
         </a>
         <a class="git" href={repo} aria-label="GitHub">
-          <img alt="" src={asset(lang) + "github.svg"} width="21" height="21" />
+          <img alt="" src={root + "assets/github.svg"} width="21" height="21" />
           <span>GitHub</span><Icon name="external" />
         </a>
         <button ref={menu} class="menu" aria-label={t.menu} aria-expanded={open} aria-controls="links" onClick={() => setOpen(!open)}>
@@ -59,6 +68,17 @@ function Header({ lang }: { lang: Language }) {
       </div>
     </div>
   </header>;
+}
+
+export function Footer({ lang, slug }: Location) {
+  const t = text[lang];
+  return <footer><div class="wrap">
+    <Brand lang={lang} slug={slug}/>
+    <span>{t.about} <a href="https://github.com/sebastianomorando">Sebastiano Morando</a></span>
+    <a href={rootFor(lang, slug) + pathFor(lang, "")}>{t.docs}</a>
+    <a href={repo + "/blob/main/LICENSE"}>{t.license}</a>
+    <a class="top" href="#home" aria-label={t.top}><Icon name="up"/></a>
+  </div></footer>;
 }
 
 function Landscape({ lang }: { lang: Language }) {
@@ -126,6 +146,7 @@ function QuickStart({ lang }: { lang: Language }) {
 export function Page({ lang }: { lang: Language }) {
   const t = text[lang];
   const base = asset(lang);
+  const docs = rootFor(lang) + pathFor(lang, "");
   return <>
     <a class="skip" href="#main">{t.skip}</a>
     <Header lang={lang}/>
@@ -139,7 +160,7 @@ export function Page({ lang }: { lang: Language }) {
             <p class="lead">{t.description}</p>
             <div class="cta">
               <a class="btn primary" href="#start">{t.start}<Icon name="arrow" /></a>
-              <a class="btn" href={guide(lang)}><Icon name="book" />{t.docs}</a>
+              <a class="btn" href={docs}><Icon name="book" />{t.docs}</a>
             </div>
           </div>
           <Landscape lang={lang} />
@@ -148,13 +169,29 @@ export function Page({ lang }: { lang: Language }) {
       <div class="stack">
         <ul class="wrap">{stack.map(tech => <li key={tech}><img alt="" src={base + tech.toLowerCase() + ".svg"} />{tech}</li>)}</ul>
       </div>
-      <section class="wrap features" id="features">
+      <section class="wrap workflow" id="features">
+        <div>
+          <h2>{t.workflow}</h2>
+          <p>{t.review}</p>
+          <p>{t.example}</p>
+          <a class="test-link" href={repo + "/blob/main/server/setup.integration.test.ts"}>
+            <code>bun run test:sqlite</code><span>{t.checks}</span><Icon name="external"/>
+          </a>
+        </div>
+        <div class="references">
+          {workflow.map(item => <a key={item.file} href={docs + item.slug + "/"}>
+            <strong><Icon name="book"/><code>{item.file}</code><Icon name="arrow"/></strong>
+            <p>{item[lang]}</p>
+          </a>)}
+        </div>
+      </section>
+      <section class="wrap features">
         <h2>{t.inside}</h2>
         <p>{t.intro}</p>
         <div class="grid">
-          {modules.map(mod => <a key={mod.icon} class="feature" href={repo + (mod.path.includes(".") ? "/blob/main/" : "/tree/main/") + mod.path}>
+          {modules.map(mod => <a key={mod.icon} class="feature" href={"slug" in mod ? docs + mod.slug + "/" : repo + (mod.path.includes(".") ? "/blob/main/" : "/tree/main/") + mod.path}>
             <img class="pixel" src={base+mod.icon+".png"} width="48" height="44" alt="" loading="lazy" />
-            <h3>{mod[lang][0]}<Icon name="external" /></h3>
+            <h3>{mod[lang][0]}<Icon name={"slug" in mod ? "arrow" : "external"} /></h3>
             <p>{mod[lang][1]}</p>
           </a>)}
         </div>
@@ -165,12 +202,6 @@ export function Page({ lang }: { lang: Language }) {
         {t.faqs.map(([q,a]) => <details key={q}><summary>{q}<Icon name="plus"/></summary><p>{a}</p></details>)}
       </section>
     </main>
-    <footer><div class="wrap">
-      <Brand lang={lang}/>
-      <span>{t.about} <a href="https://github.com/sebastianomorando">Sebastiano Morando</a></span>
-      <a href={guide(lang)}>{t.docs}</a>
-      <a href={repo + "/blob/main/LICENSE"}>{t.license}</a>
-      <a class="top" href="#home" aria-label={t.top}><Icon name="up"/></a>
-    </div></footer>
+    <Footer lang={lang}/>
   </>;
 }

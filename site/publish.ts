@@ -5,25 +5,34 @@ import { join, resolve } from "node:path";
 const ref = "refs/heads/gh-pages";
 const marker = "<!-- Bunsai Pages -->";
 const asset = /^assets\/(?:\w[\w.-]*\.(?:css|js|png|svg|woff2)|(?:\w[\w.-]*[-_.])?(?:ofl|licen[cs]e)\.txt|marks\.txt)$/i;
+const pages = ["index.html", "it/index.html", "en/index.html", "docs/index.html", "it/docs/index.html"];
+const isPage = (path: string) => pages.includes(path) || /^(?:it\/)?docs\/[a-z0-9-]+\/index\.html$/.test(path);
 
 export function readSite(root: string) {
   const dist = join(root, "dist");
   const site = join(dist, "site");
   const files = new Map<string, Buffer>();
-  const required = [".nojekyll", "index.html", "en/index.html"];
-  for (const dir of [dist, site, join(site, "en"), join(site, "assets")]) {
+  for (const dir of [dist, site, join(site, "assets")]) {
     if (!lstatSync(dir).isDirectory()) throw new Error("Directory del sito non valida");
   }
-  for (const folder of ["", "en/", "assets/"]) {
+  function collect(folder: string) {
     for (const entry of readdirSync(join(site, folder), { withFileTypes: true })) {
       const path = folder + entry.name;
-      if (path === "en" || path === "assets") continue;
-      if (!entry.isFile() || !(required.includes(path) || asset.test(path)))
+      // Only descend into directories that can contain a published file.
+      if (entry.isDirectory() && (path === "assets" || isPage(path + "/index.html"))) {
+        collect(path + "/");
+        continue;
+      }
+      if (!entry.isFile() || !(path === ".nojekyll" || isPage(path) || asset.test(path)))
         throw new Error("La build contiene file non pubblicabili");
-      files.set(path, readFileSync(join(site, path)));
+      const data = readFileSync(join(site, path));
+      if (isPage(path) && !data.includes(marker)) throw new Error("Pagina priva del marcatore Bunsai");
+      files.set(path, data);
     }
+    if (folder !== "assets/" && !files.has(folder + "index.html")) throw new Error("Pagina Bunsai mancante");
   }
-  if (!required.every(path => files.has(path)) || !files.get("index.html")?.includes(marker))
+  collect("");
+  if (!files.has(".nojekyll") || !pages.every(path => files.has(path)))
     throw new Error("Build Bunsai mancante o incompleta");
   return files;
 }
@@ -56,7 +65,14 @@ export function publishSite(root: string) {
           || !names.includes("index.html") || !git("show", "FETCH_HEAD:index.html").includes(marker))
         throw new Error("Il branch gh-pages esistente non è un sito Bunsai gestito");
       git("read-tree", "FETCH_HEAD");
-      const stale = names.filter(name => asset.test(name) && !files.has(name));
+      const stale = names.filter(name => {
+        if (asset.test(name)) return !files.has(name);
+        if (!isPage(name) || name === "index.html") return false;
+        if (git("show", `FETCH_HEAD:${name}`).includes(marker)) return !files.has(name);
+        // A custom page can occupy a route that a new documentation build wants.
+        if (files.has(name)) throw new Error(`La pagina esistente ${name} non è una pagina Bunsai`);
+        return false;
+      });
       if (stale.length) git("rm", "--cached", "--", ...stale);
     }
     for (const [name, data] of files) {

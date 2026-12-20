@@ -1,6 +1,8 @@
 # TASKS.md - Future Improvements Backlog
 
-This document contains a prioritized list of potential improvements and features for Bundana. All items are designed to be non-breaking additions.
+This backlog covers the Bundana library. Items 5 and 6 record existing behavior and design decisions. The remaining feature ideas are proposals for non-breaking additions. Their code blocks are design sketches and may omit validation, limits and error handling. See the [API reference](./README.md) for available methods.
+
+Bunsai already implements some related features in its application code, including sessions in `entities/Session.ts`, rate limits in `server/rateLimit.ts` and asset storage in `server/assetStorage.ts`.
 
 ## Priority: HIGH (Should Do Next)
 
@@ -8,7 +10,7 @@ This document contains a prioritized list of potential improvements and features
 
 **Goal**: Provide convenient response helpers to reduce boilerplate.
 
-**Implementation**:
+**Proposed implementation**:
 ```typescript
 // Add to Bundana class or as utilities
 class ResponseHelpers {
@@ -52,7 +54,7 @@ class ResponseHelpers {
 
 **Goal**: Provide a way to pass data between middleware without hacks.
 
-**Implementation**:
+**Proposed implementation**:
 ```typescript
 // Add context to request
 interface RequestContext {
@@ -100,7 +102,7 @@ app.get("/profile", (req) => {
 
 **Goal**: Provide a simple CORS middleware for common use cases.
 
-**Implementation**:
+**Proposed implementation**:
 ```typescript
 interface CORSOptions {
     origin?: string | string[];
@@ -157,7 +159,7 @@ app.use(cors({ origin: "https://example.com" }));
 
 **Goal**: Automatically parse request bodies based on Content-Type.
 
-**Implementation**:
+**Proposed implementation**:
 ```typescript
 interface BodyParserOptions {
     json?: boolean;
@@ -194,8 +196,7 @@ function bodyParser(options: BodyParserOptions = {}) {
 app.use(bodyParser({ json: true }));
 
 app.post("/api", (req: any) => {
-    console.log(req.body); // Parsed JSON
-    return Response.json({ received: req.body });
+    return Response.json({ received: true });
 });
 ```
 
@@ -214,13 +215,10 @@ app.post("/api", (req: any) => {
 
 **Status**: ✅ Already supported by Bun natively
 
-**Implementation**: Bun.serve() natively supports route parameters via `req.params`:
+Bun already exposes route parameters through `req.params`. Bundana infers the type from a literal route path.
 
 ```typescript
-import type { BunRequest } from "bun";
-
-// Bundana routes automatically get Bun's native parameter support
-app.get("/users/:id/posts/:postId", (req: BunRequest<"/users/:id/posts/:postId">) => {
+app.get("/users/:id/posts/:postId", (req) => {
     const { id, postId } = req.params; // Type-safe!
     return Response.json({
         userId: id,
@@ -232,7 +230,6 @@ app.get("/users/:id/posts/:postId", (req: BunRequest<"/users/:id/posts/:postId">
 **Features**:
 - Type-safe parameter access with string literals
 - Automatic percent-decoding
-- Zero overhead (handled by Bun's optimized router)
 - No additional parsing needed
 
 **No action required**: This is already working as Bundana passes routes directly to Bun.serve()
@@ -249,7 +246,7 @@ app.get("/users/:id/posts/:postId", (req: BunRequest<"/users/:id/posts/:postId">
 
 **Goal**: Provide built-in request logging.
 
-**Implementation**:
+**Proposed implementation**:
 ```typescript
 interface LoggerOptions {
     format?: "tiny" | "combined" | "dev";
@@ -264,12 +261,11 @@ function logger(options: LoggerOptions = {}) {
         
         const start = Date.now();
         const method = req.method;
-        const url = req.url;
         
         const response = await next();
         const duration = Date.now() - start;
         
-        console.log(`${method} ${url} ${response.status} ${duration}ms`);
+        console.log(`${method} ${response.status} ${duration}ms`);
         
         return response;
     };
@@ -292,7 +288,7 @@ app.use(logger({ format: "dev" }));
 
 **Goal**: Parse and set cookies easily.
 
-**Implementation**:
+**Proposed implementation**:
 ```typescript
 class CookieManager {
     static parse(cookieHeader: string | null): Map<string, string> {
@@ -343,7 +339,7 @@ function cookieParser() {
 
 **Benefits**:
 - Easy cookie handling
-- Secure by default options
+- Configurable cookie attributes
 - Standard API
 
 **Testing**: Test parsing and serialization
@@ -356,37 +352,13 @@ function cookieParser() {
 
 **Goal**: Built-in rate limiting for API protection.
 
-**Implementation**:
+A library-level version could expose policy options similar to the application’s existing controls. The design would need a trustworthy client identifier and bounded storage.
+
 ```typescript
 interface RateLimitOptions {
     windowMs: number;
     max: number;
     message?: string;
-}
-
-function rateLimit(options: RateLimitOptions) {
-    const requests = new Map<string, number[]>();
-    
-    return (req: any, server: any, next: any) => {
-        const ip = req.headers.get("x-forwarded-for") || "unknown";
-        const now = Date.now();
-        const windowStart = now - options.windowMs;
-        
-        let timestamps = requests.get(ip) || [];
-        timestamps = timestamps.filter(t => t > windowStart);
-        
-        if (timestamps.length >= options.max) {
-            return new Response(
-                options.message || "Too many requests",
-                { status: 429 }
-            );
-        }
-        
-        timestamps.push(now);
-        requests.set(ip, timestamps);
-        
-        return next();
-    };
 }
 ```
 
@@ -398,7 +370,7 @@ function rateLimit(options: RateLimitOptions) {
 
 **Goal**: Simple session handling with cookie or memory store.
 
-**Implementation**: Create a session middleware with storage options.
+**Proposed implementation**: Create a session middleware with storage options.
 
 ---
 
@@ -406,7 +378,7 @@ function rateLimit(options: RateLimitOptions) {
 
 **Goal**: Gzip/Brotli compression for responses.
 
-**Implementation**: Use Bun's compression APIs when available.
+**Proposed implementation**: Use Bun's compression APIs when available.
 
 ---
 
@@ -414,7 +386,7 @@ function rateLimit(options: RateLimitOptions) {
 
 **Goal**: Handle multipart file uploads easily.
 
-**Implementation**: Parse FormData and save files.
+**Proposed implementation**: Parse FormData and save files.
 
 ---
 
@@ -422,7 +394,7 @@ function rateLimit(options: RateLimitOptions) {
 
 **Goal**: Support for template engines (JSX, Handlebars, etc.).
 
-**Implementation**: Plugin system for renderers.
+A renderer could use Bundana’s existing `plugin(fn)` registration hook.
 
 ---
 
@@ -430,7 +402,7 @@ function rateLimit(options: RateLimitOptions) {
 
 **Goal**: Easy GraphQL endpoint setup.
 
-**Implementation**: Integration with GraphQL libraries.
+**Proposed implementation**: Integration with GraphQL libraries.
 
 ---
 
@@ -438,7 +410,7 @@ function rateLimit(options: RateLimitOptions) {
 
 **Goal**: Simple API versioning (/v1/, /v2/).
 
-**Implementation**: Prefix helper for routes.
+**Proposed implementation**: Prefix helper for routes.
 
 ---
 
@@ -499,5 +471,3 @@ When working on a task:
 ---
 
 **Remember**: Quality over quantity. It's better to have a few well-implemented features than many half-baked ones.
-
-**Last Updated**: February 2, 2026

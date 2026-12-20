@@ -4,9 +4,13 @@
   <img src="./client/assets/bunsai-logo.svg" alt="Logo di Bunsai" width="180">
 </p>
 
-`Bunsai` non nasce come framework da installare, ma come **repo da clonare e hackerare**.
+**Bunsai è uno starter full-stack per Bun pensato per persone e agenti di sviluppo.** Clona il repository per creare un’app TypeScript con Preact, autenticazione e pannello di amministrazione. Provala in locale con SQLite oppure collegala a PostgreSQL.
 
-L'idea: darti una base full stack Bun pronta all'uso, con il minimo livello di astrazione possibile sulle API native di Bun, così puoi piegarla alle tue esigenze senza combattere contro convenzioni rigide.
+## Lavorare con gli agenti di sviluppo
+
+1. **Leggi le convenzioni del progetto.** [AGENTS.md](AGENTS.md) prescrive Preact, Signals, preact-iso e funzioni condivise per le chiamate API. Se modifichi il livello HTTP, [lib/CONTEXT.md](lib/CONTEXT.md) spiega scelte progettuali come l’ordine di esecuzione dei middleware.
+2. **Verifica il comportamento.** `bun run test:decorators` controlla i permessi delle route e la serializzazione. `bun run test:sqlite` usa database temporanei per provare casi come quello di due amministratori che tentano di revocarsi il ruolo a vicenda nello stesso momento. Uno deve rimanere attivo.
+3. **Controlla la sicurezza prima di concludere.** `AGENTS.md` richiede agli agenti una verifica proporzionata all’impatto di ogni funzionalità nuova o modificata, test di regressione per i nuovi controlli di sicurezza e `bun audit` quando cambia `package.json` o `bun.lock`. Documenta i rischi residui in [SECURITY_AUDIT.md](SECURITY_AUDIT.md) o nella guida pertinente. Il repository non include un hook che imponga automaticamente questa verifica.
 
 ## Filosofia
 
@@ -165,7 +169,14 @@ docker compose down                 # conserva i dati
 
 ## Sito del progetto
 
-Apri l’anteprima locale con `bun run site:dev` su [127.0.0.1:4173/bunsai/](http://127.0.0.1:4173/bunsai/). Il sito statico ha una build separata dall’app. La [guida a GitHub Pages](site/README.md) spiega come pubblicarlo sul branch `gh-pages`.
+Avvia con `bun run site:dev` l’anteprima del sito statico e della documentazione Markdown. La lingua predefinita è l’inglese. Tutte le guide sono disponibili in inglese. La versione italiana mantiene il testo originale inglese per le guide di Bundana.
+
+| Lingua | Pagina iniziale | Documentazione |
+| --- | --- | --- |
+| English | [127.0.0.1:4173/bunsai/](http://127.0.0.1:4173/bunsai/) | [Getting started](http://127.0.0.1:4173/bunsai/docs/) |
+| Italiano | [127.0.0.1:4173/bunsai/it/](http://127.0.0.1:4173/bunsai/it/) | [Per iniziare](http://127.0.0.1:4173/bunsai/it/docs/) |
+
+Il sito statico ha una build separata dall’app. La [guida a GitHub Pages](site/README.md) spiega come pubblicarlo sul branch `gh-pages`.
 
 ## Bootstrap con `bun create` (opzionale)
 
@@ -212,22 +223,9 @@ app.post("/echo", async (req) => Response.json(await req.json()));
 app.static("/static/*", { dir: "./public" });
 ```
 
-### 2) Decorator-based su classi/entity
+### 2) Decorator sui metodi delle classi
 
-```ts
-class UserController {
-  @Route("GET", "/api/users/:id")
-  @RequireAuth()
-  @RequireOwner("id")
-  @Serialize((u) => ({ id: u.id, username: u.username }))
-  @Args(Param("id"))
-  static async getById(id: string) {
-    return await UserRepo.getById(id);
-  }
-}
-```
-
-In `index.ts` le route decorate vengono registrate con:
+In `entities/User.ts` la route `GET /api/users/:id` usa `@RequireAuth`, `@RequireOwner` e `@Serialize`. La [guida ai decorator](server/DECORATORS.md) include un esempio completo che applica anche un limite alle richieste. Registra i metodi decorati in `index.ts` come nell’esempio seguente.
 
 ```ts
 registerClassRoutes(app, User);
@@ -402,12 +400,15 @@ Bunsai vuole restare:
 
 Nessun lock-in: il codice è tuo, puoi cambiare naming, convenzioni, sicurezza, dominio, UI e workflow in base al prodotto reale.
 
-## Documentazione interna
+## Documentazione
 
-- Decorators: `server/DECORATORS.md`
-- Error handling HTTP: `server/ERRORS.md`
-- Audit di sicurezza e rischi residui: `SECURITY_AUDIT.md`
-- Istruzioni coding agents: `AGENTS.md`
+- [Istruzioni per gli agenti](AGENTS.md) e [audit di sicurezza e rischi residui](SECURITY_AUDIT.md)
+- [Decorator per le route](server/DECORATORS.md) e [gestione degli errori HTTP](server/ERRORS.md)
+- [Notifiche, chat interna e comunicazioni degli amministratori](COMMUNICATIONS.md)
+- [Libreria multimediale adattata da Fabulab CMS](ASSET_MANAGEMENT.md)
+- [API HTTP di Bundana](lib/README.md), [scelte progettuali](lib/CONTEXT.md) e [autenticazione HTTP Basic](lib/BASICAUTH.md)
+- [Istruzioni per gli agenti che modificano Bundana](lib/AGENTS.md) e [backlog di Bundana](lib/TASKS.md)
+- [Pubblicazione del sito su GitHub Pages](site/README.md)
 
 ## Pannello database
 

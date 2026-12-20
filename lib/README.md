@@ -1,11 +1,11 @@
 # Bundana 🧣
 
-Bundana 🧣 — a lightweight express-style layer for Bun
+Bundana is Bunsai’s lightweight HTTP layer. It combines Bun’s native routing with Express-style middleware.
 
 ## Features
 
 - 🚀 **Bun-native**: Built on top of `Bun.serve()` with native route support
-- 🛤️ **Express-like API**: Familiar `get()`, `post()`, `patch()`, `delete()` methods
+- 🛤️ **Express-like API**: Familiar `get()`, `post()`, `put()`, `patch()`, `delete()` methods
 - 🔌 **Middleware support**: Global and per-route middleware with `next()` composition
 - 📦 **Static file serving**: Pass native directory routes to `Bun.serve()`
 - ⚡ **Built-in bundler**: Bundle and serve JavaScript/TypeScript with `build()`
@@ -16,13 +16,7 @@ Bundana 🧣 — a lightweight express-style layer for Bun
 
 ## Installation
 
-Requires Bun `>= 1.5.0`.
-
-```bash
-bun add bundana
-```
-
-Or simply copy `lib/Bundana.ts` into your project.
+Bunsai includes Bundana in `lib/Bundana.ts`. Use Bun 1.5.0 or later and import it directly from the repository. The examples below assume a file at the project root.
 
 ## Quick Start
 
@@ -53,9 +47,8 @@ app.get("/hello", () => {
 });
 
 // POST route
-app.post("/users", async (req) => {
-    const body = await req.json();
-    return Response.json({ created: true, user: body });
+app.post("/users", () => {
+    return Response.json({ created: true }, { status: 201 });
 });
 
 // PATCH route
@@ -67,7 +60,7 @@ app.patch("/users/:id", async (req) => {
 
 // DELETE route
 app.delete("/users/:id", () => {
-    return new Response("Deleted", { status: 204 });
+    return new Response(null, { status: 204 });
 });
 
 app.listen();
@@ -85,18 +78,13 @@ app.get("/api/data", () => {
 });
 ```
 
-### Query Parameters and Request Data
+### Query Parameters
 
 ```typescript
 app.get("/search", (req) => {
     const url = new URL(req.url);
     const query = url.searchParams.get("q");
     return Response.json({ query, results: [] });
-});
-
-app.post("/echo", async (req) => {
-    const text = await req.text();
-    return new Response(text);
 });
 ```
 
@@ -107,17 +95,10 @@ const app = new Bundana();
 
 // Logging middleware
 app.use(async (req, server, next) => {
-    console.log(`${req.method} ${req.url}`);
+    console.log(req.method);
     const start = Date.now();
     const response = await next();
     console.log(`Completed in ${Date.now() - start}ms`);
-    return response;
-});
-
-// CORS middleware
-app.use(async (req, server, next) => {
-    const response = await next();
-    response.headers.set("Access-Control-Allow-Origin", "*");
     return response;
 });
 
@@ -128,30 +109,18 @@ app.listen();
 ### Per-Route Middleware
 
 ```typescript
-// Auth middleware
-const requireAuth = (req: any, server: any, next: any) => {
-    const token = req.headers.get("Authorization");
-    if (!token) {
-        return new Response("Unauthorized", { status: 401 });
-    }
-    return next();
+import type { Middleware } from "./lib/Bundana";
+
+const noStore: Middleware<unknown> = async (req, server, next) => {
+    const response = await next();
+    response.headers.set("Cache-Control", "no-store");
+    return response;
 };
 
-// Rate limiting middleware
-const rateLimit = (req: any, server: any, next: any) => {
-    // Check rate limit
-    return next();
-};
-
-// Protected route with multiple middlewares
-app.get(
-    "/admin/dashboard",
-    (req) => Response.json({ data: "secret" }),
-    [requireAuth, rateLimit]
-);
+app.get("/status", () => Response.json({ status: "ok" }), [noStore]);
 ```
 
-Global middleware registered with `app.use()` runs first, followed by the middleware supplied for the route.
+Each route registered with `add()` or an HTTP method shortcut gets a copy of the global middleware registered so far, followed by its per-route middleware. Native `static()` and `bundle()` routes bypass both.
 
 ### Basic Authentication Middleware
 
@@ -163,37 +132,31 @@ import { basicAuth } from "./lib/BasicAuthMiddleware";
 
 const app = new Bundana();
 
-// Apply to all routes
-app.use(basicAuth({ 
-    username: "admin", 
-    password: "secret" 
-}));
+const username = process.env.AUTH_USERNAME;
+const password = process.env.AUTH_PASSWORD;
+if (!username || !password) throw new Error("Missing Basic auth configuration");
 
-// Or apply to specific routes
-app.get("/admin", (req) => {
-    return new Response("Admin panel");
-}, [basicAuth({ username: "admin", password: "secret" })]);
+app.get("/admin", () => new Response("Admin panel"), [
+    basicAuth({ username, password })
+]);
 
 app.listen();
 ```
 
 See [BASICAUTH.md](./BASICAUTH.md) for detailed documentation.
 
-### Error Handling
+### Handling errors in a JSON API
+
+`listen()` passes `app.errorHandler` to `Bun.serve()` for uncaught errors in handlers and middleware. The default logs the error and returns 404 for `ENOENT` or 500 otherwise. Override it before startup to control the response and keep exception details private.
 
 ```typescript
 const app = new Bundana();
 
-// Custom error handler
-app.errorHandler = (err) => {
-    console.error("Error:", err);
-    return Response.json(
-        {
-            error: "Internal Server Error",
-            message: err instanceof Error ? err.message : String(err)
-        },
-        { status: 500 }
-    );
+app.errorHandler = (error) => {
+    if (error.code === "ENOENT") {
+        return Response.json({ error: "Not Found" }, { status: 404 });
+    }
+    return Response.json({ error: "Internal Server Error" }, { status: 500 });
 };
 
 app.get("/error", () => {
@@ -204,6 +167,8 @@ app.listen();
 ```
 
 ### Static File Serving
+
+Mount only public directories with `static()`. Use an explicit authenticated GET handler for protected downloads.
 
 ```typescript
 const app = new Bundana();
@@ -225,40 +190,26 @@ import spa from "./spa.html";
 
 const app = new Bundana();
 
-// Serve HTML bundle at root - Bun automatically bundles <script> and <link> tags
-app.get("/", dashboard);
-
-// Serve SPA with wildcard route - handles all subroutes client-side
-app.get("/spa/*", spa);
-
-// The imported HTML files can contain React, TypeScript, CSS, etc.
-// Bun bundles everything automatically in development mode
+app.bundle("/", dashboard);
+app.bundle("/spa/*", spa);
 app.listen();
 ```
 
-**Features**:
-- Automatic bundling of `<script>` and `<link>` tags in HTML
-- TypeScript, JSX, TSX transpilation
-- Hot Module Reloading in development
-- Wildcard routes (`/*`) perfect for SPAs with client-side routing
-- Zero configuration needed
+Register HTML bundles before `listen()`. Bun serves the imported HTML and its bundled scripts and styles. A wildcard route can serve the same HTML for client-side routes handled by `preact-iso`.
 
 ### Building and Serving JavaScript
 
 ```typescript
 const app = new Bundana();
 
-// Bundle TypeScript/JavaScript and serve at /app.js
-await app.build("./client/app.ts", {
-    minify: true,
-    sourcemap: "external"
-});
-
-// Access at: http://localhost:3000/app.ts
+// Given a file at ./client/app.ts, serve JavaScript at /app.ts
+await app.build("./client/app.ts");
 app.listen();
 ```
 
 ### WebSocket Support
+
+This example configures the socket callbacks. A separate HTTP route must call `server.upgrade()` and supply the connection data. See `server/communicationRealtime.ts` for Bunsai’s `/api/realtime` route, which checks the origin, session and rate limit before upgrading.
 
 ```typescript
 interface WebSocketData {
@@ -274,9 +225,7 @@ app.setWebSocket({
         ws.subscribe(ws.data.room);
     },
     message(ws, message) {
-        console.log("Received:", message);
-        // Broadcast to room
-        app.send(ws.data.room, { type: "message", data: message });
+        if (message === "ping") ws.send("pong");
     },
     close(ws) {
         console.log("Client disconnected");
@@ -284,42 +233,34 @@ app.setWebSocket({
     }
 });
 
-app.get("/", () => {
-    return new Response(Bun.file("./client.html"));
-});
-
 app.listen();
 ```
 
 ### Plugin System
 
+`plugin(fn)` immediately calls the function with the current app. Register a plugin that installs middleware before the routes it should cover.
+
 ```typescript
 // Define a plugin
-const jsonHelperPlugin = (app: Bundana<any>) => {
+const healthPlugin = (app: Bundana<unknown>) => {
     // Add utility methods or routes
     app.get("/health", () => Response.json({ status: "ok" }));
-    app.get("/version", () => Response.json({ version: "1.0.0" }));
 };
 
 // Use the plugin
 const app = new Bundana();
-app.plugin(jsonHelperPlugin);
+app.plugin(healthPlugin);
 app.listen();
 ```
 
 ### Custom Port Configuration
 
+The constructor reads `PORT` and falls back to 3000. Pass a port to `listen()` to override it. Use `port: 0` for an ephemeral test port and read the actual value from `server.port`. Call `listen()` once per instance.
+
 ```typescript
 const app = new Bundana();
-
-// Set via PORT environment variable
-process.env.PORT = "8080";
-
-// Or override in listen()
-app.listen({ port: 8080 });
-
-// Use ephemeral port (for testing)
-const server = app.listen({ port: 0 });
+app.get("/", () => new Response("Hello"));
+const server = app.listen({ port: 8080 });
 console.log(`Running on port ${server.port}`);
 ```
 
@@ -351,6 +292,10 @@ Register a POST route.
 app.post("/path", (req, server) => new Response("Created"));
 ```
 
+#### `put(path, handler, middlewares?)`
+
+Register a PUT route.
+
 #### `patch(path, handler, middlewares?)`
 
 Register a PATCH route.
@@ -361,29 +306,29 @@ Register a DELETE route.
 
 #### `add(method, path, handler, middlewares?)`
 
-Register a route for any HTTP method.
+Register a route for a supported method (`GET`, `POST`, `PUT`, `PATCH`, `DELETE` or `OPTIONS`).
 
 ```typescript
-app.add("PUT", "/path", handler);
+app.add("OPTIONS", "/path", () => new Response(null, { status: 204 }));
 ```
 
 ### Middleware
 
 #### `use(middleware)`
 
-Add global middleware that runs for all routes.
+Add global middleware for subsequent handler routes.
 
 ```typescript
 app.use((req, server, next) => {
-    console.log(req.method, req.url);
+    console.log(req.method);
     return next();
 });
 ```
 
 **Middleware signature:**
 ```typescript
-type Middleware<T> = (
-    req: Bun.BunRequest,
+type Middleware<T, Path extends string = string> = (
+    req: Bun.BunRequest<Path>,
     server: Bun.Server<T>,
     next: () => Promise<Response>
 ) => Response | Promise<Response>;
@@ -409,16 +354,17 @@ app.static("/*", { dir: "./public", statCache: false });
 
 #### `build(entrypoint, options?)`
 
-Bundle and serve a JavaScript/TypeScript file.
+Build an entrypoint and serve its first output as JavaScript. The generated GET route uses the original filename, including its extension. When supplying `Bun.BuildConfig`, include `entrypoints`.
 
 ```typescript
 await app.build("./src/client.ts", {
+    entrypoints: ["./src/client.ts"],
     minify: true,
     target: "browser"
 });
 ```
 
-#### HTML Bundles
+#### `bundle(path, entryPoint)`
 
 Serve HTML files with automatic bundling by importing them and passing to routes.
 
@@ -432,12 +378,6 @@ app.bundle("/dashboard", dashboard);
 // Serve SPA with wildcard for client-side routing
 app.bundle("/app/*", spa);
 ```
-
-**How it works**: When you import an HTML file, Bun automatically:
-- Bundles all `<script>` tags (TypeScript, JSX, TSX supported)
-- Bundles all `<link rel="stylesheet">` tags
-- Enables Hot Module Reloading in development
-- Optimizes and minifies in production
 
 **Example HTML file** (`spa.html`):
 ```html
@@ -457,7 +397,7 @@ app.bundle("/app/*", spa);
 
 #### `setWebSocket(handler)`
 
-Set the WebSocket handler for the server.
+Set the WebSocket handler before `listen()`. The application handles the HTTP upgrade separately.
 
 ```typescript
 app.setWebSocket({
@@ -469,7 +409,7 @@ app.setWebSocket({
 
 #### `send(room, message)`
 
-Publish a message to all WebSocket connections in a room.
+Publish a JSON-encoded message to the room’s subscribers on the running server.
 
 ```typescript
 app.send("chat-room", { type: "notification", text: "Hello!" });
@@ -486,7 +426,7 @@ const server = app.listen({ port: 3000 });
 console.log(`Server running on port ${server.port}`);
 ```
 
-**Options:** Accepts all `Bun.Serve.Options` parameters.
+The options type is `Omit<Bun.Serve.HostnamePortServeOptions<WebSocketData>, "error">`. Bundana supplies the route table and error hook and uses the WebSocket handler from `setWebSocket()` when configured.
 
 #### `plugin(fn)`
 
@@ -502,11 +442,11 @@ app.plugin((framework) => {
 
 #### `errorHandler`
 
-Set a custom error handler for uncaught exceptions in routes.
+Override the server error hook before calling `listen()`.
 
 ```typescript
-app.errorHandler = (err) => {
-    return Response.json({ error: String(err) }, { status: 500 });
+app.errorHandler = () => {
+    return Response.json({ error: "Internal Server Error" }, { status: 500 });
 };
 ```
 
@@ -516,7 +456,7 @@ app.errorHandler = (err) => {
 - `port`: The port number (from `PORT` env var or 3000)
 - `server`: The Bun.Server instance (null until `listen()` is called)
 - `middlewares`: Array of global middlewares
-- `artifacts`: Map of build artifacts from `build()` calls
+- `artifacts`: Object keyed by entrypoint with the first artifact from each build
 - `websocket`: The WebSocket handler
 
 ## Handler Signature
@@ -524,8 +464,8 @@ app.errorHandler = (err) => {
 All route handlers receive:
 
 ```typescript
-type Handler<T> = (
-    req: Bun.BunRequest,
+type Handler<T, Path extends string = string> = (
+    req: Bun.BunRequest<Path>,
     server: Bun.Server<T>
 ) => Response | Promise<Response>;
 ```
@@ -561,13 +501,13 @@ app.get("/users/:userId/posts/:postId", (req) => {
 
 ## Testing
 
-Run the test suite:
+Run the Bundana and Basic authentication suites from the repository root.
 
 ```bash
-bun test
+bun test lib/tests
 ```
 
-All tests use Bun's built-in test runner (`bun:test`) and spin up ephemeral servers on random ports to avoid conflicts.
+The main Bundana suite uses ephemeral ports for its HTTP tests. The Basic authentication suite currently uses ports 3456 through 3460.
 
 ## Performance Notes
 

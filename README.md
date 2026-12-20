@@ -4,9 +4,13 @@
   <img src="./client/assets/bunsai-logo.svg" alt="Bunsai logo" width="180">
 </p>
 
-`Bunsai` is not meant to be a framework you install, but a **repository you clone and hack**.
+**Bunsai is a full-stack Bun starter for humans and coding agents.** Clone the repository to build a TypeScript app with Preact, authentication and an admin panel. Try it locally with SQLite or connect it to PostgreSQL.
 
-The idea is to give you a full-stack Bun baseline that is ready to run, with the thinnest possible abstraction over Bun’s native APIs, so you can adapt it to your real needs without fighting heavy conventions.
+## Working with coding agents
+
+1. **Read the project conventions.** [AGENTS.md](AGENTS.md) specifies Preact, Signals, preact-iso and shared API helpers. If you’re changing the HTTP layer, [lib/CONTEXT.md](lib/CONTEXT.md) explains design decisions such as the order in which middleware runs.
+2. **Test the behavior.** `bun run test:decorators` checks route permissions and serialization. `bun run test:sqlite` uses temporary databases to test cases such as two administrators trying to demote each other at the same time. One must remain active.
+3. **Review security before finishing.** `AGENTS.md` requires agents to review every new or changed feature in proportion to its impact, add regression tests for new security controls and run `bun audit` when `package.json` or `bun.lock` changes. Record remaining risks in [SECURITY_AUDIT.md](SECURITY_AUDIT.md) or the relevant guide. The repository has no automatic hook that enforces this review.
 
 ## Philosophy
 
@@ -165,7 +169,14 @@ docker compose down                 # preserves data
 
 ## Project website
 
-Run `bun run site:dev` to preview the bilingual landing page at [127.0.0.1:4173/bunsai/](http://127.0.0.1:4173/bunsai/). The website builds independently of the app. See the [GitHub Pages guide](site/README.md) for deployment to the `gh-pages` branch.
+Run `bun run site:dev` to preview the static site and its Markdown documentation. English is the default language. All guides are available in English. The Italian edition keeps the original English text for the Bundana guides.
+
+| Language | Homepage | Documentation |
+| --- | --- | --- |
+| English | [127.0.0.1:4173/bunsai/](http://127.0.0.1:4173/bunsai/) | [Getting started](http://127.0.0.1:4173/bunsai/docs/) |
+| Italiano | [127.0.0.1:4173/bunsai/it/](http://127.0.0.1:4173/bunsai/it/) | [Per iniziare](http://127.0.0.1:4173/bunsai/it/docs/) |
+
+The website builds independently of the app. See the [GitHub Pages guide](site/README.md) for deployment to the `gh-pages` branch.
 
 ## Bootstrap with `bun create` (optional)
 
@@ -205,22 +216,9 @@ app.post("/echo", async (req) => Response.json(await req.json()));
 app.static("/static/*", { dir: "./public" });
 ```
 
-### 2) Decorator-based on classes/entities
+### 2) Decorators on class methods
 
-```ts
-class UserController {
-  @Route("GET", "/api/users/:id")
-  @RequireAuth()
-  @RequireOwner("id")
-  @Serialize((u) => ({ id: u.id, username: u.username }))
-  @Args(Param("id"))
-  static async getById(id: string) {
-    return await UserRepo.getById(id);
-  }
-}
-```
-
-In `index.ts`, decorated routes are registered with:
+In `entities/User.ts`, the `GET /api/users/:id` route uses `@RequireAuth`, `@RequireOwner` and `@Serialize`. The [decorator guide](server/DECORATORS.md) includes a complete example that also applies a request limit. Register the decorated methods in `index.ts` as shown here.
 
 ```ts
 registerClassRoutes(app, User);
@@ -414,14 +412,15 @@ Bunsai is intended to stay:
 
 No lock-in: the code is yours, and you can change naming, conventions, security rules, domain logic, UI, and workflow for your actual product.
 
-## Internal documentation
+## Documentation
 
-- Decorators: `server/DECORATORS.md`
-- HTTP error handling: `server/ERRORS.md`
-- Security audit and residual risks: `SECURITY_AUDIT.md`
-- Coding agent instructions: `AGENTS.md`
-- Notifications, toast feedback, internal chat and admin communications: `COMMUNICATIONS.md`
-- Media library adapted from Fabulab CMS: `ASSET_MANAGEMENT.md`
+- [Coding agent instructions](AGENTS.md) and [security audit and residual risks](SECURITY_AUDIT.md)
+- [Route decorators](server/DECORATORS.md) and [HTTP error handling](server/ERRORS.md)
+- [Notifications, internal chat and admin communications](COMMUNICATIONS.md)
+- [Media library adapted from Fabulab CMS](ASSET_MANAGEMENT.md)
+- [Bundana HTTP API](lib/README.md), [design decisions](lib/CONTEXT.md) and [HTTP Basic authentication](lib/BASICAUTH.md)
+- [Agent instructions for Bundana](lib/AGENTS.md) and [Bundana backlog](lib/TASKS.md)
+- [Publishing the site on GitHub Pages](site/README.md)
 
 ## Database manager
 

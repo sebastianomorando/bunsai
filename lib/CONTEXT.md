@@ -1,6 +1,6 @@
 # CONTEXT.md - Design Context & Decisions
 
-This document explains the design philosophy, key decisions, and known limitations of Bundana.
+Bundana is Bunsai’s HTTP layer. This guide explains its design decisions and limitations. The [API reference](./README.md) shows how to use it.
 
 ## Design Goals
 
@@ -35,7 +35,7 @@ This document explains the design philosophy, key decisions, and known limitatio
 **Rationale**: Express.js is the de-facto standard for Node.js web frameworks. Developers know the `app.get()`, `app.use()`, and `next()` patterns. By matching this API, we reduce the learning curve.
 
 **Implementation**:
-- Methods: `get()`, `post()`, `patch()`, `delete()` mirror Express
+- `get()`, `post()`, `put()`, `patch()` and `delete()` mirror Express. Use `add("OPTIONS", ...)` for OPTIONS requests.
 - Middleware signature: `(req, res, next)` → `(req, server, next)`
 - Global and per-route middleware support
 - Plugin system via `app.plugin()`
@@ -51,11 +51,14 @@ This document explains the design philosophy, key decisions, and known limitatio
 - Predictability: Middleware order is set once and doesn't change
 - Simplicity: Less code to maintain
 
-**Trade-off**: Cannot dynamically change middleware per-request based on request data. This is acceptable because most middleware needs are static.
+A middleware function can branch on request data. Calling `use()` later leaves previously registered routes unchanged.
 
-**Implementation Detail**:
+The implementation in `lib/Bundana.ts` follows this pattern.
 ```typescript
-private compose(handler, middlewares): Handler {
+private compose<Path extends string>(
+    handler: Handler<WebSocketData, Path>,
+    middlewares: Middleware<WebSocketData, Path>[]
+): Handler<WebSocketData, Path> {
     return async (req, server) => {
         let index = -1;
         const dispatch = async (i: number): Promise<Response> => {
@@ -79,38 +82,26 @@ private compose(handler, middlewares): Handler {
 - Predictability: execution always follows global middleware, then per-route middleware, then the handler
 - Performance: the combined chain is still built only once at route registration
 
-### Decision 3: Error Handling via Try-Catch in Composition
+### Decision 3: Error handling in Bun.serve()
 
-**What We Chose**: Wrap the entire middleware/handler chain in try-catch.
+`compose()` checks for repeated calls to `next()`. Uncaught exceptions and rejected promises propagate to the server. When `listen()` starts the server, it passes `app.errorHandler` to the `error` option of `Bun.serve()`.
 
-**Why**:
-- Catches all errors: async and sync
-- Single error handler for consistency
-- No need for error middleware (like Express's 4-param middleware)
+The default handler logs the error and returns `404 Not Found` for `ENOENT` or `500 Internal Server Error` otherwise. Assign a custom handler before `listen()` to control logging and the response. For example, a JSON API can return a generic message without exposing exception details.
 
-**Implementation**:
 ```typescript
-try {
-    return await dispatch(0);
-} catch (err) {
-    return this.errorHandler 
-        ? this.errorHandler(err) 
-        : new Response("Internal Server Error", { status: 500 });
-}
+app.errorHandler = (error) => {
+    if (error.code === "ENOENT") {
+        return Response.json({ error: "Not Found" }, { status: 404 });
+    }
+    return Response.json({ error: "Internal Server Error" }, { status: 500 });
+};
 ```
 
-**Trade-off**: Cannot have per-route error handlers easily. Acceptable because most apps need a single error handling strategy.
+### Decision 4: Updating routes after startup
 
-### Decision 4: Hot Reload via server.reload()
+`add()` and `static()` call `server.reload({ routes: this.routes })` when a server is running. The HTTP method shortcuts delegate to `add()`. Register HTML routes with `bundle()` before `listen()` because `bundle()` only updates the route table.
 
-**What We Chose**: Allow adding routes after `listen()` by calling `server.reload()`.
-
-**Why**:
-- Development ergonomics: Add routes dynamically during development
-- Plugin support: Plugins can add routes to running server
-- Bun supports it natively: `server.reload({ routes })`
-
-**Limitation**: This is a Bun-specific feature, not portable to other runtimes.
+`plugin(fn)` immediately invokes `fn` with the current app instance. Routes and middleware added by a plugin follow the same registration order and reload rules as direct calls.
 
 ### Decision 5: Native Bun Route Parameters
 
@@ -119,7 +110,7 @@ try {
 **Why**:
 - Bun.serve() natively supports route patterns like `/users/:id`
 - Automatic parameter parsing with type-safe autocomplete
-- Zero overhead - handled by Bun's optimized router
+- Bun handles matching and parameter extraction
 - Percent-encoded values are automatically decoded
 
 **Implementation**: Route parameters are accessed via `req.params` on BunRequest objects, with TypeScript providing type-safe autocomplete for string literal paths.
@@ -154,7 +145,7 @@ const app = new Bundana<MyWSData>();
 
 ### Route Storage Format
 
-Routes are stored as nested objects:
+For routes registered through `add()`, the route table groups handlers by path and HTTP method.
 ```typescript
 routes = {
     "/path": {
@@ -167,7 +158,7 @@ routes = {
 }
 ```
 
-This matches Bun.serve() expectations exactly.
+Native directory routes and HTML bundles occupy their path directly in the same table.
 
 ### Middleware Execution Order
 
@@ -202,12 +193,12 @@ app.static("/static/*", { dir: "./public" });
 
 ### Build Artifacts
 
-Built files are stored for reference:
+`build(path, options)` stores the first output of `Bun.build()` under the original path.
 ```typescript
 artifacts: { [entrypoint: string]: Bun.BuildArtifact } = {};
 ```
 
-**Purpose**: Allows checking build outputs, re-building, or inspecting bundles.
+The generated GET route serves that first output as JavaScript. The URL keeps the original filename, so `./src/client.ts` becomes `/client.ts`. The return value contains the full build result.
 
 ## Known Limitations
 
@@ -225,13 +216,17 @@ app2.listen({ port: 4000 });
 
 **Rationale**: This is intentional to prevent resource leaks.
 
+### 2. Native routes bypass middleware
+
+`static()` and `bundle()` pass their configuration directly to Bun. Global middleware, including [Basic authentication](./BASICAUTH.md), runs only on handlers registered through `add()` and its shortcuts. Use an explicit authenticated handler for private files.
+
 ### 3. No Request Context Object
 
 **Limitation**: No built-in way to pass data between middleware (like Express's `res.locals`).
 
 **Workaround**: Use WeakMap or closure:
 ```typescript
-const contextMap = new WeakMap<Request, any>();
+const contextMap = new WeakMap<Request, { user: string }>();
 app.use((req, server, next) => {
     contextMap.set(req, { user: "Alice" });
     return next();
@@ -262,7 +257,7 @@ const jsonParser = async (req, server, next) => {
 
 **Workaround**: Create helper functions:
 ```typescript
-const json = (data: any, status = 200) => 
+const json = (data: unknown, status = 200) =>
     Response.json(data, { status });
 
 app.get("/api", () => json({ ok: true }));
@@ -274,7 +269,7 @@ app.get("/api", () => json({ ok: true }));
 
 Directory routes provide Bun's native ETag and Last-Modified handling. Bunsai does not add its own `Cache-Control` policy.
 
-**Workaround**: Add middleware or manually set headers:
+For a specific file, set headers on its explicit GET route.
 ```typescript
 app.get("/file.css", () => {
     return new Response(Bun.file("file.css"), {
@@ -287,26 +282,11 @@ app.get("/file.css", () => {
 
 ## Performance Characteristics
 
-### Strengths
-
-1. **Route Lookup**: O(1) - direct object property access
-2. **Middleware Composition**: Happens once at registration, not per-request
-3. **Static Files**: Uses Bun's native directory route implementation
-4. **WebSocket**: Leverages Bun's native pub/sub (no emulation)
-5. **Memory**: Minimal overhead - routes stored as simple objects
-
-### Potential Bottlenecks
-
-1. **Large Middleware Chains**: Each middleware adds a function call
-   - Mitigation: Keep middleware count reasonable (<10)
-
-2. **Many Routes**: Object property lookup is fast but not infinite
-   - Mitigation: Bun.serve() handles this internally
-
-3. **Build Artifacts**: Stored in memory
-   - Mitigation: Only store references, actual files on disk
+Bun handles route matching, directory serving and WebSocket pub/sub. Bundana assembles each middleware chain at registration time. Each request still runs the middleware in that chain. The app keeps the first artifact from each `build()` call by entrypoint, and its GET handler reads the script text on each request.
 
 ## Future Considerations
+
+The ideas below concern the Bundana library. Bunsai already implements some of these features at the application level, including sessions in `entities/Session.ts`. See the [Bundana backlog](./TASKS.md) for the status of each proposal.
 
 ### Potential Additions (Non-Breaking)
 
@@ -344,7 +324,7 @@ As the framework grows, consider:
 - Error handling
 
 **Differences**:
-- Bundana uses Bun's native routing (faster)
+- Bundana uses Bun's native routing
 - Route parameters via Bun's native `req.params` (type-safe)
 - No response helpers (yet)
 - WebSocket support built-in
@@ -352,7 +332,7 @@ As the framework grows, consider:
 ### vs Hono
 
 **Similarities**:
-- Lightweight and fast
+- Lightweight API
 - Middleware support
 - Modern TypeScript
 
@@ -390,8 +370,3 @@ As the framework grows, consider:
 - A view engine or template system
 
 **Core Principle**: Do one thing well - provide a great routing and middleware system for Bun.
-
----
-
-**Last Updated**: February 2, 2026
-**Version**: 1.0.0 (initial documentation)
